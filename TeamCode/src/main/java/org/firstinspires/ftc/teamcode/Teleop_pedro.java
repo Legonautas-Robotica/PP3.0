@@ -1,0 +1,172 @@
+package org.firstinspires.ftc.teamcode;
+import static java.lang.Math.abs;
+
+import com.pedropathing.api.Paths;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
+import java.util.ArrayList;
+import java.util.List;
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.follower.ManualDrive;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+@TeleOp
+public class Teleop_pedro extends OpMode {
+    DcMotorEx motorDID, motorDIE, motorTD, motorTE, lan;
+    DcMotor intake, transferidor;
+    IMU imu;
+    float multiplicadorVelocidade = 1.0f;
+    int velocidadeideal = 1100;
+    String statuslancador = "";
+    Servo SA81BHMW;
+    private Follower follower;
+    String mirar = "";
+
+    double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
+
+    long timervelocidade = System.currentTimeMillis();
+
+    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
+    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
+
+    double xGol1 = gol1.get(0);
+    double yGol1 = gol1.get(1);
+    double xgol2 = gol2.get(0);
+    double ygol2 = gol2.get(1);
+    double xA;
+    double yA;
+    double distanciaIdeal = 30.0;
+
+    private final PoseFactory p = PoseFactory.degrees(); // add this
+    private final Pose startPose = p.of(70.75, 70.75, 90);
+    private Pose poseLan;
+    boolean seguindoTrajetoria = false;
+
+    public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
+
+    @Override
+    public void init() {
+        intake = hardwareMap.get(DcMotor.class, "Intake");
+        transferidor = hardwareMap.get(DcMotor.class, "transfer");
+        lan = hardwareMap.get(DcMotorEx.class, "lan");
+        lan.setDirection(DcMotorEx.Direction.FORWARD);
+
+        SA81BHMW = hardwareMap.get(Servo.class, "porta");
+        SA81BHMW.setPosition(0.15);
+
+        transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        follower = Constants.create(hardwareMap);
+        follower.setPose(startPose);
+    }
+
+    @Override
+    public void loop() {
+        if (!seguindoTrajetoria) {
+            DrivePowers powers = ManualDrive.fieldCentric(
+                    -gamepad1.left_stick_y,
+                    -gamepad1.left_stick_x,
+                    -gamepad1.right_stick_x,
+                    follower.pose().heading() - Math.toRadians(90)
+            );
+            follower.manual(powers);
+        }
+        follower.update();
+
+        xRobo = follower.pose().x();
+        yRobo = follower.pose().y();
+
+        telemetry.addData("velocidadeideal", velocidadeideal);
+        telemetry.addData("velocidade atual", lan.getVelocity());
+        telemetry.addData("status", statuslancador);
+        telemetry.addData("X", "%.2f", xRobo);
+        telemetry.addData("Y", "%.2f", yRobo);
+        telemetry.addData("Heading atual", "%.2f", follower.pose().heading());
+        telemetry.addData("Heading alvo", "%.2f", headingRobo);
+        telemetry.addData("Seguindo trajetória", seguindoTrajetoria);
+        telemetry.update();   // um único update no final
+
+
+
+        // lan.setPower(gamepad1.right_stick_y*0.7);
+        lan.setVelocity(velocidadeideal);
+
+        if (gamepad2.right_trigger_pressed && abs(lan.getVelocity() - velocidadeideal) < 25) {
+            transferidor.setPower(1.0);
+        } else if (gamepad2.left_trigger_pressed) {
+            transferidor.setPower(-1.0);
+        } else {
+            transferidor.setPower(0);
+        }
+
+        if (gamepad2.right_bumper) {
+            intake.setPower(-0.7);
+        } else if (gamepad2.left_bumper) {
+            intake.setPower(0.7);
+        } else {
+            intake.setPower(0);
+        }
+
+        if (gamepad1.a) {
+            SA81BHMW.setPosition(0.4);
+        } else if (gamepad1.b) {
+            SA81BHMW.setPosition(0.2);
+        }
+
+        if (gamepad1.dpad_up && System.currentTimeMillis() - timervelocidade > 500) {
+            velocidadeideal += 25;
+            timervelocidade = System.currentTimeMillis();
+        } else if (gamepad1.dpad_down && System.currentTimeMillis() - timervelocidade > 500) {
+            velocidadeideal -= 25;
+            timervelocidade = System.currentTimeMillis();
+        }
+
+        if (abs(lan.getVelocity() - velocidadeideal) < 25) {
+            statuslancador = "pode lançar";
+        } else {
+            statuslancador = "não lança";
+        }
+
+        if (gamepad1.left_bumper){
+            if (yRobo < 45 || yRobo > 95) {
+
+                seguindoTrajetoria = true;
+                headingRobo = Math.toDegrees(follower.pose().heading());
+
+                if (yRobo < 45) {
+                    dist = Math.sqrt(Math.pow(gol1.get(0) - xRobo, 2) + (Math.pow(gol1.get(1) - yRobo, 2)));
+                    xA = xRobo - ((dist - distanciaIdeal) * (xRobo - xGol1)) / dist;
+                    yA = yRobo - ((dist - distanciaIdeal) * (yRobo - yGol1)) / dist;
+                } else {
+                    dist = Math.sqrt(Math.pow(gol2.get(0) - xRobo, 2) + (Math.pow(gol2.get(1) - yRobo, 2)));
+                    xA = xRobo - ((dist - distanciaIdeal) * (xRobo - xgol2)) / dist;
+                    yA = yRobo - ((dist - distanciaIdeal) * (yRobo - ygol2)) / dist;
+                }
+
+                poseLan = p.of(xA, yA, headingRobo);
+                follower.follow(cT(follower.pose(), poseLan));
+            }
+        }
+
+        if (seguindoTrajetoria) {
+            distParaAlvo = Math.sqrt(Math.pow(xA - xRobo, 2) + Math.pow(yA - yRobo, 2));
+
+            if (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2 || distParaAlvo < 1) {
+                seguindoTrajetoria = false;
+            }
+        }
+
+    }
+}

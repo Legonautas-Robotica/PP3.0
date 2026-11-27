@@ -216,7 +216,7 @@ public class Teleop extends OpMode {
         if (seguindoTrajetoria) {
             distParaAlvo = Math.sqrt(Math.pow(xA - xRobo, 2) + Math.pow(yA - yRobo, 2));
 
-            if (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2 || distParaAlvo < 2) {
+            if (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2 || distParaAlvo < 1) {
                 seguindoTrajetoria = false;
                 Scheduler.cancel(follow(follower, cT(follower.pose(), poseLan)));
                 Scheduler.reset();
