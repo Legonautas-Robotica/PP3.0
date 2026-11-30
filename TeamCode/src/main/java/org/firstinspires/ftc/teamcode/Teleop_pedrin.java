@@ -10,7 +10,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,10 +18,9 @@ import com.pedropathing.follower.ManualDrive;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
-public class Teleop_pedro extends OpMode {
-    DcMotorEx motorDID, motorDIE, motorTD, motorTE, lan;
+public class Teleop_pedrin extends OpMode {
+    DcMotorEx lan;
     DcMotor intake, transferidor;
-    IMU imu;
     float multiplicadorVelocidade = 1.0f;
     int velocidadeideal = 1100;
     String statuslancador = "";
@@ -78,7 +76,7 @@ public class Teleop_pedro extends OpMode {
             DrivePowers powers = ManualDrive.fieldCentric(
                     -gamepad1.left_stick_y,
                     -gamepad1.left_stick_x,
-                    -gamepad1.right_stick_x,
+                    -(gamepad1.left_trigger-gamepad1.right_trigger),
                     follower.pose().heading() - Math.toRadians(90)
             );
             follower.manual(powers);

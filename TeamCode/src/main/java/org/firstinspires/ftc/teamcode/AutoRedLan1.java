@@ -45,12 +45,14 @@ public class AutoRedLan1 extends OpMode {
                 follow(follower, cT(frente_coleta, coletar)),
                 follow(follower, cT(coletar, frente_coleta)), // A ideia dessa repetição é ele ir e voltar tentando ao máximo coletar as bolas
                 follow(follower, cT(frente_coleta, coletar)),
-                follow(follower, cT(coletar, lancar))
+                instant(() -> mecanismos.coletar(false,false)),
+                follow(follower, cT(coletar, lancar)),
+                instant(() -> mecanismos.abrir_servo()),
+                instant(() -> mecanismos.lancar()),
+                instant(() -> mecanismos.fechar_servo())
 
                         // O robô iniciaria na parede, andaria, lançaria, iria para a coleta no canto inferior esquerdo da arena,
                         // coletaria as bolas, garantiria que coletou, e retornaria à posição de lançamento.
-
-
         );
     }
 

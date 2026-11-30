@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class Teleop extends OpMode {
     DcMotorEx motorDID, motorDIE, motorTD, motorTE, lan;
     DcMotor intake, transferidor;
+    public double maiorvelo = 1500;
+    public double menorvelo = 900;
+    double velocidadeAlvo = maiorvelo;
     IMU imu;
     float multiplicadorVelocidade = 1.0f;
     int velocidadeideal = 1100;
@@ -37,6 +41,8 @@ public class Teleop extends OpMode {
     Servo SA81BHMW;
     private Follower follower;
     String mirar = "";
+    double P = 100.0;
+    double F = 13.5020;
 
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
@@ -70,6 +76,10 @@ public class Teleop extends OpMode {
 
         SA81BHMW = hardwareMap.get(Servo.class, "porta");
         SA81BHMW.setPosition(0.15);
+
+        PIDFCoefficients pid = new PIDFCoefficients(P, 0, 0, F);
+        lan.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pid);
+        telemetry.addLine("Init Complete");
 
         transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -156,10 +166,10 @@ public class Teleop extends OpMode {
         // lan.setPower(gamepad1.right_stick_y*0.7);
         lan.setVelocity(velocidadeideal);
 
-        if (gamepad2.right_trigger_pressed && abs(lan.getVelocity() - velocidadeideal) < 25) {
-            transferidor.setPower(1.0);
+        if (gamepad2.right_trigger_pressed && abs(lan.getVelocity() - velocidadeideal) <= 20) {
+            transferidor.setPower(0.7);
         } else if (gamepad2.left_trigger_pressed) {
-            transferidor.setPower(-1.0);
+            transferidor.setPower(-0.7);
         } else {
             transferidor.setPower(0);
         }
