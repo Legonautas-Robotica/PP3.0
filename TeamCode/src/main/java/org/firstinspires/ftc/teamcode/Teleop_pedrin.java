@@ -16,6 +16,7 @@ import java.util.List;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.procedures.Robo;
 
 @TeleOp
 public class Teleop_pedrin extends OpMode {
@@ -31,17 +32,13 @@ public class Teleop_pedrin extends OpMode {
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
     long timervelocidade = System.currentTimeMillis();
+    Robo robo;
 
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
 
-    double xGol1 = gol1.get(0);
-    double yGol1 = gol1.get(1);
-    double xgol2 = gol2.get(0);
-    double ygol2 = gol2.get(1);
-    double xA;
-    double yA;
-    double distanciaIdeal = 30.0;
+    double xA, yA, distanciaIdeal = 30.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
+
 
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose startPose = p.of(70.75, 70.75, 90);
@@ -56,6 +53,8 @@ public class Teleop_pedrin extends OpMode {
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
         lan = hardwareMap.get(DcMotorEx.class, "lan");
         lan.setDirection(DcMotorEx.Direction.FORWARD);
+        lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        lan.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         SA81BHMW = hardwareMap.get(Servo.class, "porta");
         SA81BHMW.setPosition(0.15);
@@ -68,6 +67,8 @@ public class Teleop_pedrin extends OpMode {
 
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
+
+        robo = new Robo(hardwareMap);
     }
 
     @Override
@@ -93,13 +94,13 @@ public class Teleop_pedrin extends OpMode {
         telemetry.addData("Y", "%.2f", yRobo);
         telemetry.addData("Heading atual", "%.2f", follower.pose().heading());
         telemetry.addData("Heading alvo", "%.2f", headingRobo);
-        telemetry.addData("Seguindo trajetória", seguindoTrajetoria);
+        telemetry.addData("Seguind  o trajetória", seguindoTrajetoria);
         telemetry.update();   // um único update no final
 
 
 
         // lan.setPower(gamepad1.right_stick_y*0.7);
-        lan.setVelocity(velocidadeideal);
+
 
         if (gamepad2.right_trigger_pressed && abs(lan.getVelocity() - velocidadeideal) < 25) {
             transferidor.setPower(1.0);

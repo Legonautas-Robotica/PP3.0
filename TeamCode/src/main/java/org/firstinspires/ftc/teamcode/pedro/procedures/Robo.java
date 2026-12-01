@@ -11,12 +11,15 @@ import com.pedropathing.follower.Follower;
 public class Robo {
     DcMotorEx motorDID, motorDIE, motorTD, motorTE, lan;
     DcMotor intake, transferidor;
+    private double gearRatio = 1;
+    private double encoderCPM = 28;
     IMU imu;
     float multiplicadorVelocidade = 1.0f;
     int velocidadeideal = 1100;
     String statuslancador = "";
     Servo SA81BHMW;
     long timervelocidade = System.currentTimeMillis();
+    double velocidadeAlvo = 1500, erro, ff, kV = 0.000181, kS = 0.013, kP = 0.04, fB, forca;
 
     public Robo(HardwareMap h) {
         intake = h.get(DcMotor.class, "Intake");
@@ -66,6 +69,25 @@ public class Robo {
         } else {
             return false;
         }
+    }
+
+    public void setMotorPower(double power){
+        lan.setPower(power);
+    }
+
+    public double gerTicksPerSec(){
+        return lan.getVelocity();
+    }
+    public double getRPM(){
+        return ((gerTicksPerSec()) * 60) / (gearRatio*encoderCPM);
+    }
+    public void ajustarvelocidade(double velocidadeAlvo){
+        erro = (velocidadeAlvo - getRPM());
+        ff = (kV * velocidadeAlvo) + getRPM();
+        fB = erro * kP;
+        forca = ff + fB;
+
+        setMotorPower(forca);
     }
 
     public void lancar() {
