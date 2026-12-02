@@ -3,6 +3,7 @@ import static java.lang.Math.abs;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -19,13 +20,21 @@ public class Robo {
     String statuslancador = "";
     Servo SA81BHMW;
     long timervelocidade = System.currentTimeMillis();
-    double velocidadeAlvo = 1500, erro, ff, kV = 0.000181, kS = 0.013, kP = 0.04, fB, forca;
+    double velocidadeAlvo = 1500;
+    double kS = 0.014;
+    double kP = 0.003;
+    double kV = 0.000190;
+    double ff;
+    double erro;
+    double fB;
+    double forca;
 
     public Robo(HardwareMap h) {
         intake = h.get(DcMotor.class, "Intake");
         transferidor = h.get(DcMotor.class, "transfer");
         lan = h.get(DcMotorEx.class, "lan");
-        lan.setDirection(DcMotorEx.Direction.REVERSE);
+        lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        lan.setDirection(DcMotorEx.Direction.FORWARD);
 
         SA81BHMW = h.get(Servo.class, "porta");
         SA81BHMW.setPosition(0.15);
@@ -83,7 +92,7 @@ public class Robo {
     }
     public void ajustarvelocidade(double velocidadeAlvo){
         erro = (velocidadeAlvo - getRPM());
-        ff = (kV * velocidadeAlvo) + getRPM();
+        ff = (kV * velocidadeAlvo) + kS;
         fB = erro * kP;
         forca = ff + fB;
 
@@ -93,6 +102,7 @@ public class Robo {
     public void lancar() {
         long temporizadorLancamento = System.currentTimeMillis();
         while (System.currentTimeMillis() - temporizadorLancamento < 10000) {
+            ajustarvelocidade(1500);
             if (pode_lancar()) {
                 abrir_servo();
                 coletar(true, true);

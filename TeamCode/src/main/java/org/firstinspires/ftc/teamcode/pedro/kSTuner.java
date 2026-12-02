@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 public class kSTuner extends OpMode {
 
     Lanca lan = new Lanca();
-    public double  kS = 0.013;
+    public double  kS = 0.014;
 
     double[] aumento = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     int aumentoIndex = 4;

@@ -9,10 +9,10 @@ import org.firstinspires.ftc.teamcode.pedro.Lanca;
 public class kPTuner extends OpMode {
 
     Lanca lan = new Lanca();
-    public double kV = 0.000181;
-    public double kS = 0.013;
-    public double kP = 0.004;
-    public double veloAlvo = 1500;
+    public double kV = 0.000190;
+    public double kS = 0.014;
+    public double kP = 0.003;
+    public double veloAlvo = 2350;
 
     double[] aumento = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     int aumentoIndex = 2;
@@ -34,7 +34,7 @@ public class kPTuner extends OpMode {
         }
 
         if (gamepad1.a){
-            veloAlvo = 1500;
+            veloAlvo = 2350;
         }
         else if (gamepad1.b){
             veloAlvo = 800;

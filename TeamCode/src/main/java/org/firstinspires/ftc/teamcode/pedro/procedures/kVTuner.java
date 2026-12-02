@@ -9,9 +9,10 @@ import org.firstinspires.ftc.teamcode.pedro.Lanca;
 public class kVTuner extends OpMode {
 
     Lanca lan = new Lanca();
-    public double  kV = 0.000181;
-    public double kS = 0.013;
-    public double velocidadealvo = 1500;
+    public double  kV = 0.000190;
+    public double kS = 0.014;
+    public double velocidadealvo = 2350;
+
 
     double[] aumento = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     int aumentoIndex = 4;

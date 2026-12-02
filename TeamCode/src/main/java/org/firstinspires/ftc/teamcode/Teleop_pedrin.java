@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,16 +24,16 @@ public class Teleop_pedrin extends OpMode {
     DcMotorEx lan;
     DcMotor intake, transferidor;
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeideal = 1100;
+    int velocidadeideal = 2350;
     String statuslancador = "";
     Servo SA81BHMW;
     private Follower follower;
     String mirar = "";
+    public Robo mecanismos;
 
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
     long timervelocidade = System.currentTimeMillis();
-    Robo robo;
 
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
@@ -51,10 +52,6 @@ public class Teleop_pedrin extends OpMode {
     public void init() {
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
-        lan = hardwareMap.get(DcMotorEx.class, "lan");
-        lan.setDirection(DcMotorEx.Direction.FORWARD);
-        lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        lan.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         SA81BHMW = hardwareMap.get(Servo.class, "porta");
         SA81BHMW.setPosition(0.15);
@@ -68,11 +65,19 @@ public class Teleop_pedrin extends OpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
 
-        robo = new Robo(hardwareMap);
+        mecanismos = new Robo(hardwareMap);
+
+        lan = hardwareMap.get(DcMotorEx.class, "lan");
+        lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        lan.setDirection(DcMotorEx.Direction.REVERSE);
     }
 
     @Override
     public void loop() {
+
+        mecanismos.ajustarvelocidade(velocidadeideal);
+
+
         if (!seguindoTrajetoria) {
             DrivePowers powers = ManualDrive.fieldCentric(
                     -gamepad1.left_stick_y,
@@ -88,7 +93,7 @@ public class Teleop_pedrin extends OpMode {
         yRobo = follower.pose().y();
 
         telemetry.addData("velocidadeideal", velocidadeideal);
-        telemetry.addData("velocidade atual", lan.getVelocity());
+        telemetry.addData("velocidade atual", mecanismos.getRPM());
         telemetry.addData("status", statuslancador);
         telemetry.addData("X", "%.2f", xRobo);
         telemetry.addData("Y", "%.2f", yRobo);
@@ -99,11 +104,11 @@ public class Teleop_pedrin extends OpMode {
 
 
 
-        // lan.setPower(gamepad1.right_stick_y*0.7);
+        // lan.setPower(gamepad1.right _stick_y*0.7);
 
 
-        if (gamepad2.right_trigger_pressed && abs(lan.getVelocity() - velocidadeideal) < 25) {
-            transferidor.setPower(1.0);
+        if (gamepad2.right_trigger_pressed) {
+            transferidor.setPower(0.75);
         } else if (gamepad2.left_trigger_pressed) {
             transferidor.setPower(-1.0);
         } else {
@@ -132,7 +137,7 @@ public class Teleop_pedrin extends OpMode {
             timervelocidade = System.currentTimeMillis();
         }
 
-        if (abs(lan.getVelocity() - velocidadeideal) < 25) {
+        if (abs(mecanismos.getRPM() - velocidadeideal) < 25) {
             statuslancador = "pode lançar";
         } else {
             statuslancador = "não lança";
