@@ -35,7 +35,6 @@ public class AutoRedLan1 extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
-                instant(() -> mecanismos.ligar_lanca()),
                 follow(follower, cT(startPose, lancar)),
                 instant(() -> mecanismos.abrir_servo()),
                 instant(() -> mecanismos.lancar()),
