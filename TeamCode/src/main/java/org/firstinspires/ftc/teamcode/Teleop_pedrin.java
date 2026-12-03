@@ -10,7 +10,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,10 +25,12 @@ public class Teleop_pedrin extends OpMode {
     float multiplicadorVelocidade = 1.0f;
     int velocidadeideal = 2350;
     String statuslancador = "";
-    Servo SA81BHMW;
+    Servo portinha, cremalheira1, cremalheira2;
     private Follower follower;
     String mirar = "";
     public Robo mecanismos;
+    double [] aumento_ang = {0.005, 0.05};
+    int ang_index = 2;
 
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
@@ -38,7 +39,7 @@ public class Teleop_pedrin extends OpMode {
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
 
-    double xA, yA, distanciaIdeal = 30.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
+    double posicaoservolan1 = 0, posicaoservolan2 = 0, xA, yA, distanciaIdeal = 30.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
 
 
     private final PoseFactory p = PoseFactory.degrees(); // add this
@@ -53,8 +54,10 @@ public class Teleop_pedrin extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
 
-        SA81BHMW = hardwareMap.get(Servo.class, "porta");
-        SA81BHMW.setPosition(0.5);
+        cremalheira1 = hardwareMap.get(Servo.class, "compressao");
+        cremalheira1.setPosition((0.0));
+        portinha = hardwareMap.get(Servo.class, "porta");
+        portinha.setPosition(0.5);
 
         transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -76,6 +79,22 @@ public class Teleop_pedrin extends OpMode {
     public void loop() {
 
         mecanismos.ajustarvelocidade(velocidadeideal);
+        if (gamepad1. dpadRightWasPressed() && ang_index < 1){
+            ang_index++;
+        }
+        else if (gamepad1.dpadLeftWasPressed() && ang_index > 0){
+            ang_index--;
+        }
+
+        if (gamepad1.right_bumper) {
+            posicaoservolan1 += aumento_ang[ang_index];
+            posicaoservolan2 -= aumento_ang[ang_index];
+        } else if (gamepad1.left_bumper) {
+            posicaoservolan1 -= aumento_ang[ang_index];
+            posicaoservolan2 += aumento_ang[ang_index];
+        }
+
+        cremalheira1.setPosition(posicaoservolan1);
 
 
         if (!seguindoTrajetoria) {
@@ -124,9 +143,9 @@ public class Teleop_pedrin extends OpMode {
         }
 
         if (gamepad1.a) {
-            SA81BHMW.setPosition(-0.7);
+            portinha.setPosition(-0.7);
         } else if (gamepad1.b) {
-            SA81BHMW.setPosition(0.3);
+            portinha.setPosition(0.3);
         }
 
         if (gamepad1.dpad_up && System.currentTimeMillis() - timervelocidade > 500) {
