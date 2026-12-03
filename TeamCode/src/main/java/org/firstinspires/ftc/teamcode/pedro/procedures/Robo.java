@@ -3,7 +3,6 @@ import static java.lang.Math.abs;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -19,7 +18,7 @@ public class Robo {
     float multiplicadorVelocidade = 1.0f;
     int velocidadeAlvo = 2300;
     String statuslancador = "";
-    Servo SA81BHMW;
+    Servo portinha, cremalheira1, cremalheira2;
     long timervelocidade = System.currentTimeMillis();
     double kS = 0.014;
     double kP = 0.003;
@@ -36,9 +35,6 @@ public class Robo {
         lan = h.get(DcMotorEx.class, "lan");
         lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lan.setDirection(DcMotorEx.Direction.REVERSE);
-
-        SA81BHMW = h.get(Servo.class, "porta");
-        SA81BHMW.setPosition(0.15);
 
         transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -63,14 +59,21 @@ public class Robo {
         }
     }
 
+    public void comprePolen(){
+        cremalheira1.setPosition(0.0);
+    }
+
+    public void compreNectar(){
+        cremalheira1.setPosition(0.0);
+    }
 
 
     public void abrir_servo() {
-        SA81BHMW.setPosition(0.4);
+        portinha.setPosition(0.4);
     }
 
     public void fechar_servo() {
-        SA81BHMW.setPosition(0.15);
+        portinha.setPosition(0.15);
     }
 
     public boolean pode_lancar() {
@@ -100,9 +103,10 @@ public class Robo {
         setMotorPower(forca);
     }
 
-    public void mirar(double xR, double yR, double dist) {
+    public void mirar(double xR, double yR, double yG, double dist) {
         if (Objects.equals(alianca, "vermelho")) {
             if (yR > 95) { //to mirando no gol (57, 87)
+                Math.asin((yR - yG) / dist);
                 if (xR > 57) { //cateto oposto é o delta x
 
                 } else { //cateto oposto é o delta y
@@ -123,6 +127,7 @@ public class Robo {
                 //fechar_servo();
                 coletar(false, false);
             }
+
 
             /*if (sensorSentinela) {
                 temporizadorLancamento = System.currentTimeMillis();

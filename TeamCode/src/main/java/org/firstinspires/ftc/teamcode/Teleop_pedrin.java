@@ -10,7 +10,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,17 +18,24 @@ import com.pedropathing.follower.ManualDrive;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Robo;
 
+
+
 @TeleOp
 public class Teleop_pedrin extends OpMode {
+
+    Servo cremalheira1, cremalheira2;
+    double[] aumento_ang = {0.005, 0.05};
+    int ang_index = 1;
+    double posicaoservolan1 = 0.5, posicaoservolan2 = 0.5;
     DcMotorEx lan;
     DcMotor intake, transferidor;
     float multiplicadorVelocidade = 1.0f;
     int velocidadeideal = 2350;
     String statuslancador = "";
-    Servo SA81BHMW;
     private Follower follower;
     String mirar = "";
     public Robo mecanismos;
+
 
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
@@ -38,25 +44,31 @@ public class Teleop_pedrin extends OpMode {
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
 
-    double xA, yA, distanciaIdeal = 30.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
-
+    double  xA, yA, distanciaIdeal = 30.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
 
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose startPose = p.of(70.75, 70.75, 90);
     private Pose poseLan;
     boolean seguindoTrajetoria = false;
 
-    public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
+    public Path cT(Pose posicaoInicial, Pose posicaoFinal) {
+        return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);
+    }
 
     @Override
     public void init() {
+        cremalheira1 = hardwareMap.get(Servo.class, "cremalheira1");
+        cremalheira2 = hardwareMap.get(Servo.class, "cremalheira2");
+
+        /*
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
+         */
 
-        SA81BHMW = hardwareMap.get(Servo.class, "porta");
-        SA81BHMW.setPosition(0.5);
+        //portinha = hardwareMap.get(Servo.class, "porta");
+        //portinha.setPosition(0.5);
 
-        transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        /*transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -64,25 +76,40 @@ public class Teleop_pedrin extends OpMode {
 
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
+         */
 
         mecanismos = new Robo(hardwareMap, "vermelho");
-
-        lan = hardwareMap.get(DcMotorEx.class, "lan");
-        lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        lan.setDirection(DcMotorEx.Direction.REVERSE);
     }
 
     @Override
     public void loop() {
 
+        if (gamepad1.y){
+            posicaoservolan1 = 0.6;
+            posicaoservolan2 = 0.4;
+        } else if (gamepad1.x) {
+            posicaoservolan1 = 0.2;
+            posicaoservolan2 = 0.6;
+
+        }
+        if (gamepad1.rightBumperWasPressed() && posicaoservolan1 < 0.7) {
+            posicaoservolan1 += aumento_ang[ang_index];
+            posicaoservolan2 -= aumento_ang[ang_index];
+        }
+        else if (gamepad1.leftBumperWasPressed() && posicaoservolan1 > 0) {
+            posicaoservolan1 -= aumento_ang[ang_index];
+            posicaoservolan2 += aumento_ang[ang_index];
+        }
+        cremalheira1.setPosition(posicaoservolan1);
+        cremalheira2.setPosition(posicaoservolan2);
         mecanismos.ajustarvelocidade(velocidadeideal);
 
-
+        /*
         if (!seguindoTrajetoria) {
             DrivePowers powers = ManualDrive.fieldCentric(
                     -gamepad1.left_stick_y,
                     -gamepad1.left_stick_x,
-                    -(gamepad1.left_trigger-gamepad1.right_trigger),
+                    -(gamepad1.left_trigger - gamepad1.right_trigger),
                     follower.pose().heading() - Math.toRadians(90)
             );
             follower.manual(powers);
@@ -92,21 +119,22 @@ public class Teleop_pedrin extends OpMode {
         xRobo = follower.pose().x();
         yRobo = follower.pose().y();
 
+         */
+
         telemetry.addData("velocidadeideal", velocidadeideal);
         telemetry.addData("velocidade atual", mecanismos.getRPM());
         telemetry.addData("status", statuslancador);
-        telemetry.addData("X", "%.2f", xRobo);
-        telemetry.addData("Y", "%.2f", yRobo);
-        telemetry.addData("Heading atual", "%.2f", Math.toDegrees(follower.pose().heading()));
-        telemetry.addData("Heading alvo", "%.2f", headingRobo);
-        telemetry.addData("Seguind  o trajetória", seguindoTrajetoria);
+       // telemetry.addData("X", "%.2f", xRobo);
+       // telemetry.addData("Y", "%.2f", yRobo);
+        //telemetry.addData("Heading atual", "%.2f", Math.toDegrees(follower.pose().heading()));
+        //telemetry.addData("Heading alvo", "%.2f", headingRobo);
+        // telemetry.addData("Seguindo trajetória", seguindoTrajetoria);
         telemetry.update();   // um único update no final
-
 
 
         // lan.setPower(gamepad1.right _stick_y*0.7);
 
-
+/*
         if (gamepad2.right_trigger_pressed) {
             transferidor.setPower(0.75);
         } else if (gamepad2.left_trigger_pressed) {
@@ -123,55 +151,60 @@ public class Teleop_pedrin extends OpMode {
             intake.setPower(0);
         }
 
-        if (gamepad1.a) {
-            SA81BHMW.setPosition(-0.7);
-        } else if (gamepad1.b) {
-            SA81BHMW.setPosition(0.3);
-        }
+            if (gamepad1.a) {
+              //  portinha.setPosition(-0.7);
+            } else if (gamepad1.b) {
+               // portinha.setPosition(0.3);
+            }
 
-        if (gamepad1.dpad_up && System.currentTimeMillis() - timervelocidade > 500) {
-            velocidadeideal += 25;
-            timervelocidade = System.currentTimeMillis();
-        } else if (gamepad1.dpad_down && System.currentTimeMillis() - timervelocidade > 500) {
-            velocidadeideal -= 25;
-            timervelocidade = System.currentTimeMillis();
-        }
 
-        if (abs(mecanismos.getRPM() - velocidadeideal) < 25) {
-            statuslancador = "pode lançar";
-        } else {
-            statuslancador = "não lança";
-        }
+ */
+            if (gamepad1.dpad_up && System.currentTimeMillis() - timervelocidade > 500) {
+                velocidadeideal += 25;
+                timervelocidade = System.currentTimeMillis();
+            } else if (gamepad1.dpad_down && System.currentTimeMillis() - timervelocidade > 500) {
+                velocidadeideal -= 25;
+                timervelocidade = System.currentTimeMillis();
+            }
 
-        if (gamepad1.left_bumper){
-            if (yRobo < 45 || yRobo > 95) {
+            if (abs(mecanismos.getRPM() - velocidadeideal) < 25) {
+                statuslancador = "pode lançar";
+            } else {
+                statuslancador = "não lança";
+            }
+/*
+            if (gamepad1.left_bumper) {
+                if (yRobo < 45 || yRobo > 95) {
 
-                seguindoTrajetoria = true;
-                headingRobo = Math.toDegrees(follower.pose().heading());
+                    seguindoTrajetoria = true;
+                    headingRobo = Math.toDegrees(follower.pose().heading());
 
-                if (yRobo < 45) {
-                    dist = Math.sqrt(Math.pow(gol1.get(0) - xRobo, 2) + (Math.pow(gol1.get(1) - yRobo, 2)));
-                    xA = xRobo - ((dist - distanciaIdeal) * (xRobo - xGol1)) / dist;
-                    yA = yRobo - ((dist - distanciaIdeal) * (yRobo - yGol1)) / dist;
-                } else {
-                    dist = Math.sqrt(Math.pow(gol2.get(0) - xRobo, 2) + (Math.pow(gol2.get(1) - yRobo, 2)));
-                    xA = xRobo - ((dist - distanciaIdeal) * (xRobo - xgol2)) / dist;
-                    yA = yRobo - ((dist - distanciaIdeal) * (yRobo - ygol2)) / dist;
+                    if (yRobo < 45) {
+                        dist = Math.sqrt(Math.pow(gol1.get(0) - xRobo, 2) + (Math.pow(gol1.get(1) - yRobo, 2)));
+                        xA = xRobo - ((dist - distanciaIdeal) * (xRobo - xGol1)) / dist;
+                        yA = yRobo - ((dist - distanciaIdeal) * (yRobo - yGol1)) / dist;
+                    } else {
+                        dist = Math.sqrt(Math.pow(gol2.get(0) - xRobo, 2) + (Math.pow(gol2.get(1) - yRobo, 2)));
+                        xA = xRobo - ((dist - distanciaIdeal) * (xRobo - xgol2)) / dist;
+                        yA = yRobo - ((dist - distanciaIdeal) * (yRobo - ygol2)) / dist;
+                    }
+
+                    poseLan = p.of(xA, yA, headingRobo);
+                    follower.follow(cT(follower.pose(), poseLan));
+
                 }
-
-                poseLan = p.of(xA, yA, headingRobo);
-                follower.follow(cT(follower.pose(), poseLan));
-
             }
-        }
 
-        if (seguindoTrajetoria) {
-            distParaAlvo = Math.sqrt(Math.pow(xA - xRobo, 2) + Math.pow(yA - yRobo, 2));
+            if (seguindoTrajetoria) {
+                distParaAlvo = Math.sqrt(Math.pow(xA - xRobo, 2) + Math.pow(yA - yRobo, 2));
 
-            if (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2 || distParaAlvo < 1) {
-                seguindoTrajetoria = false;
+                if (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2 || distParaAlvo < 1) {
+                    seguindoTrajetoria = false;
+                }
             }
-        }
 
+ */
+
+        }
     }
-}
+

@@ -26,23 +26,30 @@ public class AutoRedLan1 extends OpMode {
     public Robo mecanismos;
     private Follower follower; // you added this before
     private final PoseFactory p = PoseFactory.degrees(); // add this
-    private final Pose startPose = p.of(58.0, 8.5, 90);
-    private final Pose lanca1 = p.of(58, 23, 90);
-    private final Pose frente_coleta = p.of(22, 8.5, 180);
-    private final Pose coletar = p.of(8.5, 8.5, 180);
+    private final Pose p1 = p.of(60, 9.3, 90);
+    private final Pose p2 = p.of(86, 22, 90);
+    private final Pose p3 = p.of(128, 29, 15);
+    private final Pose p4 = p.of(129, 67, 90);
+    private final Pose p5 = p.of(86, 115, 270);
+    private final Pose p6 = p.of(20, 115, 180);
+    private final Pose p7 = p.of(16, 67, 270);
 
     public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
 
     private Command autoRoutine() {
         return sequential(
-                follow(follower, cT(startPose, lanca1)),
-                instant(() -> mecanismos.lancar())
+                follow(follower, cT(p1, p2)),
+                instant(() -> mecanismos.lancar()),
+                follow(follower, cT(p2, p3)),
+                instant (() -> mecanismos.coletar(true, true)),
+                follow(follower, cT(p3, p4)),
+                follow(follower, cT(p4, p5)),
+                instant(() -> mecanismos.lancar()),
+                follow(follower, cT(p5, p6)),
+                follow(follower, cT(p6, p7))
 
+                //autonoma feita para testar quando os engenheiros colocarem o lançador novamente
 
-
-
-                        // O robô iniciaria na parede, andaria, lançaria, iria para a coleta no canto inferior esquerdo da arena,
-                        // coletaria as bolas, garantiria que coletou, e retornaria à posição de lançamento.
         );
     }
 
@@ -51,7 +58,7 @@ public class AutoRedLan1 extends OpMode {
     public void init() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
-        follower.setPose(startPose);
+        follower.setPose(p1);
 
         mecanismos = new Robo(hardwareMap, "vermelho");
 
