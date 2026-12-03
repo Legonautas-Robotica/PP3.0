@@ -8,6 +8,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import java.util.Objects;
+
 public class Robo {
     DcMotorEx motorDID, motorDIE, motorTD, motorTE, lan;
     DcMotor intake, transferidor;
@@ -26,8 +28,9 @@ public class Robo {
     double erro;
     double fB;
     double forca;
+    String alianca;
 
-    public Robo(HardwareMap h) {
+    public Robo(HardwareMap h, String alianca) {
         intake = h.get(DcMotor.class, "Intake");
         transferidor = h.get(DcMotor.class, "transfer");
         lan = h.get(DcMotorEx.class, "lan");
@@ -42,6 +45,8 @@ public class Robo {
 
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        this.alianca = alianca;
     }
 
     public void coletar(boolean girarIntake, boolean girarTransfer) {
@@ -93,6 +98,18 @@ public class Robo {
         forca = ff + fB;
 
         setMotorPower(forca);
+    }
+
+    public void mirar(double xR, double yR, double dist) {
+        if (Objects.equals(alianca, "vermelho")) {
+            if (yR > 95) { //to mirando no gol (57, 87)
+                if (xR > 57) { //cateto oposto é o delta x
+
+                } else { //cateto oposto é o delta y
+
+                }
+            }
+        }
     }
 
     public void lancar() {

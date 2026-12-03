@@ -54,7 +54,7 @@ public class Teleop_pedrin extends OpMode {
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
 
         SA81BHMW = hardwareMap.get(Servo.class, "porta");
-        SA81BHMW.setPosition(0.15);
+        SA81BHMW.setPosition(0.5);
 
         transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -65,7 +65,7 @@ public class Teleop_pedrin extends OpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
 
-        mecanismos = new Robo(hardwareMap);
+        mecanismos = new Robo(hardwareMap, "vermelho");
 
         lan = hardwareMap.get(DcMotorEx.class, "lan");
         lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -97,7 +97,7 @@ public class Teleop_pedrin extends OpMode {
         telemetry.addData("status", statuslancador);
         telemetry.addData("X", "%.2f", xRobo);
         telemetry.addData("Y", "%.2f", yRobo);
-        telemetry.addData("Heading atual", "%.2f", follower.pose().heading());
+        telemetry.addData("Heading atual", "%.2f", Math.toDegrees(follower.pose().heading()));
         telemetry.addData("Heading alvo", "%.2f", headingRobo);
         telemetry.addData("Seguind  o trajetória", seguindoTrajetoria);
         telemetry.update();   // um único update no final
@@ -124,9 +124,9 @@ public class Teleop_pedrin extends OpMode {
         }
 
         if (gamepad1.a) {
-            SA81BHMW.setPosition(0.4);
+            SA81BHMW.setPosition(-0.7);
         } else if (gamepad1.b) {
-            SA81BHMW.setPosition(0.2);
+            SA81BHMW.setPosition(0.3);
         }
 
         if (gamepad1.dpad_up && System.currentTimeMillis() - timervelocidade > 500) {
@@ -161,6 +161,7 @@ public class Teleop_pedrin extends OpMode {
 
                 poseLan = p.of(xA, yA, headingRobo);
                 follower.follow(cT(follower.pose(), poseLan));
+
             }
         }
 

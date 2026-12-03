@@ -26,13 +26,13 @@ public class AutoBlueLan1 extends OpMode {
     public Robo mecanismos;
     private Follower follower; // you added this before
     private final PoseFactory p = PoseFactory.degrees(); // add this
-    private final Pose p1 = p.of(79.0, 8.5, 90);
-    private final Pose p2 = p.of(85.0, 20.0, 75);
-    private final Pose p3 = p.of(120.0, 23.0, 0);
-    private final Pose p4 = p.of(118.0, 95.0, 270);
-    private final Pose p5 = p.of(87.0, 123.0, 270);
-    private final Pose p6 = p.of(120.0, 120.0, 0);
-    private final Pose p7 = p.of(125.0, 47, 0);
+    private final Pose start= p.of(79.0, 8.5, 90);
+    private final Pose lanca1 = p.of(85.0, 20.0, 75);
+    private final Pose p3 = p.of(120.0, 23.0, 90);
+    private final Pose p4 = p.of(118.0, 95.0, 90);
+    private final Pose p5 = p.of(87.0, 123.0, -75);
+    private final Pose p6 = p.of(120.0, 120.0, -90);
+    private final Pose p7 = p.of(125.0, 47, -90);
 
 
     public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
@@ -40,12 +40,17 @@ public class AutoBlueLan1 extends OpMode {
     private Command autoRoutine() {
         return sequential(
                 instant(() -> mecanismos.ajustarvelocidade(2300)),
-                follow(follower, cT(p1, p2)),
+                follow(follower, cT(start, lanca1)),
+                instant(() -> mecanismos.lancar()),
+                instant(() -> mecanismos.fechar_servo()),
+                instant(() -> mecanismos.coletar(false,false)),
+                follow(follower, cT(lanca1, p3)),
+                instant(() -> mecanismos.coletar(true,true)),
+                follow(follower, cT(p3, p4)),
+                instant(() -> mecanismos.coletar(false,false)),
+                follow(follower, cT(p4, p5)),
                 instant(() -> mecanismos.lancar()),
                 instant(() -> mecanismos.coletar(false,false)),
-                follow(follower, cT(p2, p3)),
-                follow(follower, cT(p3, p4)),
-                follow(follower, cT(p4, p5)),
                 follow(follower, cT(p5, p6)),
                 follow(follower, cT(p6, p7))
 
@@ -62,9 +67,9 @@ public class AutoBlueLan1 extends OpMode {
     public void init() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
-        follower.setPose(p1);
+        follower.setPose(start);
 
-        mecanismos = new Robo(hardwareMap);
+        mecanismos = new Robo(hardwareMap, "azul");
 
     }
 

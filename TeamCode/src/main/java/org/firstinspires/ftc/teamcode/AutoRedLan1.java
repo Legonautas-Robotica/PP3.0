@@ -27,7 +27,7 @@ public class AutoRedLan1 extends OpMode {
     private Follower follower; // you added this before
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose startPose = p.of(58.0, 8.5, 90);
-    private final Pose lancar = p.of(58, 22, 180);
+    private final Pose lanca1 = p.of(58, 23, 90);
     private final Pose frente_coleta = p.of(22, 8.5, 180);
     private final Pose coletar = p.of(8.5, 8.5, 180);
 
@@ -35,20 +35,11 @@ public class AutoRedLan1 extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
-                follow(follower, cT(startPose, lancar)),
-                instant(() -> mecanismos.abrir_servo()),
-                instant(() -> mecanismos.lancar()),
-                instant(() -> mecanismos.fechar_servo()),
-                follow(follower, cT(lancar, frente_coleta)),
-                instant(() -> mecanismos.coletar(true,true)),
-                follow(follower, cT(frente_coleta, coletar)),
-                follow(follower, cT(coletar, frente_coleta)), // A ideia dessa repetição é ele ir e voltar tentando ao máximo coletar as bolas
-                follow(follower, cT(frente_coleta, coletar)),
-                instant(() -> mecanismos.coletar(false,false)),
-                follow(follower, cT(coletar, lancar)),
-                instant(() -> mecanismos.abrir_servo()),
-                instant(() -> mecanismos.lancar()),
-                instant(() -> mecanismos.fechar_servo())
+                follow(follower, cT(startPose, lanca1)),
+                instant(() -> mecanismos.lancar())
+
+
+
 
                         // O robô iniciaria na parede, andaria, lançaria, iria para a coleta no canto inferior esquerdo da arena,
                         // coletaria as bolas, garantiria que coletou, e retornaria à posição de lançamento.
@@ -62,7 +53,7 @@ public class AutoRedLan1 extends OpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
 
-        mecanismos = new Robo(hardwareMap);
+        mecanismos = new Robo(hardwareMap, "vermelho");
 
     }
 
