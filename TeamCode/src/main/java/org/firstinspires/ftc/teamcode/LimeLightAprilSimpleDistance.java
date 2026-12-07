@@ -28,11 +28,11 @@ public class LimeLightAprilSimpleDistance extends OpMode {
     public void loop() {
 
         LLResult llResult = limelight3A.getLatestResult();
-        if (llResult != null && llResult.isValid()){
+        if (llResult.isValid()){
+
             Pose3D botpose = llResult.getBotpose_MT2();
             distance = getDistanceFromTage(llResult.getTa());
             telemetry.addData("distancia",distance);
-            telemetry.addData("distance", distance);
             telemetry.addData("X", llResult.getTx());
             telemetry.addData("AREA", llResult.getTa());
         }

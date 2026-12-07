@@ -6,10 +6,13 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,25 +58,39 @@ public class Teleop_pedrin extends OpMode {
         return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);
     }
 
+    Teste_colorsensor sensor = new Teste_colorsensor();
+    Teste_colorsensor.DetectedColor detectedColor;
+
+    private Limelight3A limelight3A;
+
+
+
     @Override
     public void init() {
+
+        limelight3A = hardwareMap.get(Limelight3A.class,"limelight");
+        limelight3A.pipelineSwitch(8);
+
+
         cremalheira1 = hardwareMap.get(Servo.class, "cremalheira1");
         cremalheira2 = hardwareMap.get(Servo.class, "cremalheira2");
 
-        /*
+        posicaoservolan1 = 0.6;
+        posicaoservolan2 = 0.4;
+
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
-         */
+
 
         //portinha = hardwareMap.get(Servo.class, "porta");
         //portinha.setPosition(0.5);
 
-        /*transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
+        /*
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
          */
@@ -82,14 +99,26 @@ public class Teleop_pedrin extends OpMode {
     }
 
     @Override
+    public void start() {
+        limelight3A.start();
+    }
+
+
+    @Override
     public void loop() {
+        LLResult llResult = limelight3A.getLatestResult();
 
         if (gamepad1.y){
             posicaoservolan1 = 0.6;
             posicaoservolan2 = 0.4;
+
+            velocidadeideal = 2350;
+
         } else if (gamepad1.x) {
             posicaoservolan1 = 0.2;
             posicaoservolan2 = 0.6;
+
+            velocidadeideal = 2475;
 
         }
         if (gamepad1.rightBumperWasPressed() && posicaoservolan1 < 0.7) {
@@ -121,23 +150,21 @@ public class Teleop_pedrin extends OpMode {
 
          */
 
-        telemetry.addData("velocidadeideal", velocidadeideal);
-        telemetry.addData("velocidade atual", mecanismos.getRPM());
-        telemetry.addData("status", statuslancador);
+
        // telemetry.addData("X", "%.2f", xRobo);
        // telemetry.addData("Y", "%.2f", yRobo);
         //telemetry.addData("Heading atual", "%.2f", Math.toDegrees(follower.pose().heading()));
         //telemetry.addData("Heading alvo", "%.2f", headingRobo);
         // telemetry.addData("Seguindo trajetória", seguindoTrajetoria);
-        telemetry.update();   // um único update no final
+           // um único update no final
 
 
         // lan.setPower(gamepad1.right _stick_y*0.7);
 
-/*
+
         if (gamepad2.right_trigger_pressed) {
-            transferidor.setPower(0.75);
-        } else if (gamepad2.left_trigger_pressed) {
+            transferidor.setPower(1.0);
+        } else if (gamepad2.left_trigger_pressed && llResult.isValid() ) {
             transferidor.setPower(-1.0);
         } else {
             transferidor.setPower(0);
@@ -150,6 +177,8 @@ public class Teleop_pedrin extends OpMode {
         } else {
             intake.setPower(0);
         }
+
+        /*
 
             if (gamepad1.a) {
               //  portinha.setPosition(-0.7);
@@ -205,6 +234,11 @@ public class Teleop_pedrin extends OpMode {
 
  */
 
+
+        telemetry.addData("velocidadeideal", velocidadeideal);
+        telemetry.addData("velocidade atual", mecanismos.getRPM());
+        telemetry.addData("status", statuslancador);
+        telemetry.update();
         }
     }
 

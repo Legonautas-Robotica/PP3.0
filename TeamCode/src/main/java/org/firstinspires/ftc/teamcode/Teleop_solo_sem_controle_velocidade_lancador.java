@@ -37,7 +37,6 @@ public class Teleop_solo_sem_controle_velocidade_lancador extends OpMode {
         transferidor = hardwareMap.get(DcMotor.class, "transfer");
         lan = hardwareMap.get(DcMotorEx.class, "lan");
         lan.setDirection(DcMotorEx.Direction.REVERSE);
-        sensor.init(hardwareMap);
 
         contencao = hardwareMap.get(Servo.class, "porta");
         contencao.setPosition(0.15);
