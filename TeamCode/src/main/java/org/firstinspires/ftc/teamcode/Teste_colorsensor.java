@@ -7,22 +7,15 @@ import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-@TeleOp
-public class Teste_colorsensor extends OpMode {
+public class Teste_colorsensor {
     NormalizedColorSensor colorsensor;
     boolean detecteiazul = false;
 
-    @Override
-    public void init() {
+    public Teste_colorsensor(HardwareMap hardwareMap) {
         colorsensor = hardwareMap.get(NormalizedColorSensor.class, "sensordecor");
         colorsensor.setGain(8);
     }
 
-    @Override
-    public void loop() {
-        getDetectedColor(telemetry);
-
-    }
 
     public enum DetectedColor {
         red,
@@ -46,7 +39,7 @@ public class Teste_colorsensor extends OpMode {
         telemetry.addData("green", normGreen);
         telemetry.addData("blue", normBlue);
 
-        if (normBlue >= 0.1){
+        if (normBlue >= 0.1 && normBlue <= 0.13){
             telemetry.addData("cor", "azul" );
             return  DetectedColor.blue;
         } else if (normBlue <= 0.05) {

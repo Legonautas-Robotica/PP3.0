@@ -39,10 +39,9 @@ public class Teleop_pedrin extends OpMode {
     String mirar = "";
     public Robo mecanismos;
 
-
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
-    long timervelocidade = System.currentTimeMillis();
+    long timervelocidade = System.currentTimeMillis(), timersensor = System.currentTimeMillis();
 
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
@@ -58,12 +57,9 @@ public class Teleop_pedrin extends OpMode {
         return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);
     }
 
-    Teste_colorsensor sensor = new Teste_colorsensor();
-    Teste_colorsensor.DetectedColor detectedColor;
+    Teste_colorsensor sensor;
 
     private Limelight3A limelight3A;
-
-
 
     @Override
     public void init() {
@@ -91,11 +87,13 @@ public class Teleop_pedrin extends OpMode {
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         /*
-        follower = Constants.create(hardwareMap);
+        follower = Constaints.create(hardwareMap);
         follower.setPose(startPose);
          */
 
         mecanismos = new Robo(hardwareMap, "vermelho");
+
+        sensor = new Teste_colorsensor(hardwareMap);
     }
 
     @Override
@@ -164,16 +162,16 @@ public class Teleop_pedrin extends OpMode {
 
         if (gamepad2.right_trigger_pressed) {
             transferidor.setPower(1.0);
-        } else if (gamepad2.left_trigger_pressed && llResult.isValid() ) {
-            transferidor.setPower(-1.0);
+        } else if (gamepad2.left_trigger_pressed ) {
+            transferidor.setPower(-0.5);
         } else {
             transferidor.setPower(0);
         }
 
         if (gamepad2.right_bumper) {
-            intake.setPower(-0.7);
+            intake.setPower(-1.0);
         } else if (gamepad2.left_bumper) {
-            intake.setPower(0.7);
+            intake.setPower(1.0);
         } else {
             intake.setPower(0);
         }
@@ -234,6 +232,16 @@ public class Teleop_pedrin extends OpMode {
 
  */
 
+        if (sensor.getDetectedColor(telemetry) == Teste_colorsensor.DetectedColor.blue) {
+            posicaoservolan1 = 0.2;
+            posicaoservolan2 = 0.6;
+            velocidadeideal = 2475;
+
+        } else if (sensor.getDetectedColor(telemetry) == Teste_colorsensor.DetectedColor.yellow) {
+            posicaoservolan1 = 0.6;
+            posicaoservolan2 = 0.4;
+            velocidadeideal = 2350;
+        }
 
         telemetry.addData("velocidadeideal", velocidadeideal);
         telemetry.addData("velocidade atual", mecanismos.getRPM());
