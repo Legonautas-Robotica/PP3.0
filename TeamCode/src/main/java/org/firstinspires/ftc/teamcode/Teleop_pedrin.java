@@ -33,10 +33,11 @@ public class Teleop_pedrin extends OpMode {
     DcMotorEx lan;
     DcMotor intake, transferidor;
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeideal = 2350;
+    int velocidadeideal = 2350, tempoEmMilissegundosParaAjustarOLancador = 300;
     String statuslancador = "";
     private Follower follower;
     String mirar = "";
+
     public Robo mecanismos;
 
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
@@ -58,6 +59,7 @@ public class Teleop_pedrin extends OpMode {
     }
 
     Teste_colorsensor sensor;
+    Teste_colorsensor.DetectedColor ultimacorLida = Teste_colorsensor.DetectedColor.yellow;
 
     private Limelight3A limelight3A;
 
@@ -160,16 +162,16 @@ public class Teleop_pedrin extends OpMode {
         // lan.setPower(gamepad1.right _stick_y*0.7);
 
 
-        if (gamepad2.right_trigger_pressed) {
-            transferidor.setPower(1.0);
-        } else if (gamepad2.left_trigger_pressed ) {
-            transferidor.setPower(-0.5);
+        if (gamepad2.right_trigger_pressed && System.currentTimeMillis() - timersensor > 500) {
+            transferidor.setPower(-0.75);
+        } else if (gamepad2.left_trigger_pressed && System.currentTimeMillis() - timersensor > 500) {
+            transferidor.setPower(-0.7);
         } else {
             transferidor.setPower(0);
         }
 
         if (gamepad2.right_bumper) {
-            intake.setPower(-1.0);
+            transferidor.setPower(-0.675);
         } else if (gamepad2.left_bumper) {
             intake.setPower(1.0);
         } else {
@@ -237,10 +239,20 @@ public class Teleop_pedrin extends OpMode {
             posicaoservolan2 = 0.6;
             velocidadeideal = 2475;
 
+            if (sensor.getDetectedColor(telemetry) != ultimacorLida) {
+                timersensor = System.currentTimeMillis();
+                ultimacorLida = Teste_colorsensor.DetectedColor.blue;
+            }
+
         } else if (sensor.getDetectedColor(telemetry) == Teste_colorsensor.DetectedColor.yellow) {
             posicaoservolan1 = 0.6;
             posicaoservolan2 = 0.4;
             velocidadeideal = 2350;
+
+            if (sensor.getDetectedColor(telemetry) != ultimacorLida) {
+                timersensor = System.currentTimeMillis();
+                ultimacorLida = Teste_colorsensor.DetectedColor.yellow;
+            }
         }
 
         telemetry.addData("velocidadeideal", velocidadeideal);
