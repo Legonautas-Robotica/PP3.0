@@ -32,8 +32,9 @@ public class Teleop_pedrin extends OpMode {
     double posicaoservolan1 = 0.5, posicaoservolan2 = 0.5;
     DcMotorEx lan;
     DcMotor intake, transferidor;
+    
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeideal = 2350, tempoEmMilissegundosParaAjustarOLancador = 300;
+    int velocidadeideal = 2350, tempoEmMilissegundosParaAjustarOLancador = 500;
     String statuslancador = "";
     private Follower follower;
     String mirar = "";
@@ -162,10 +163,10 @@ public class Teleop_pedrin extends OpMode {
         // lan.setPower(gamepad1.right _stick_y*0.7);
 
 
-        if (gamepad2.right_trigger_pressed && System.currentTimeMillis() - timersensor > 500) {
-            transferidor.setPower(-0.75);
-        } else if (gamepad2.left_trigger_pressed && System.currentTimeMillis() - timersensor > 500) {
-            transferidor.setPower(-0.7);
+        if (gamepad2.right_trigger_pressed && System.currentTimeMillis() - timersensor > tempoEmMilissegundosParaAjustarOLancador) {
+            transferidor.setPower(-0.8);
+        } else if (gamepad2.left_trigger_pressed && System.currentTimeMillis() - timersensor > tempoEmMilissegundosParaAjustarOLancador) {
+            transferidor.setPower(-1.0);
         } else {
             transferidor.setPower(0);
         }
@@ -234,24 +235,25 @@ public class Teleop_pedrin extends OpMode {
 
  */
 
-        if (sensor.getDetectedColor(telemetry) == Teste_colorsensor.DetectedColor.blue) {
+        Teste_colorsensor.DetectedColor corLida = sensor.getDetectedColor(telemetry);
+        if (corLida == Teste_colorsensor.DetectedColor.blue) {
             posicaoservolan1 = 0.2;
             posicaoservolan2 = 0.6;
             velocidadeideal = 2475;
 
-            if (sensor.getDetectedColor(telemetry) != ultimacorLida) {
+            if (corLida != ultimacorLida) {
                 timersensor = System.currentTimeMillis();
-                ultimacorLida = Teste_colorsensor.DetectedColor.blue;
+                ultimacorLida = corLida;
             }
 
-        } else if (sensor.getDetectedColor(telemetry) == Teste_colorsensor.DetectedColor.yellow) {
+        } else if (corLida == Teste_colorsensor.DetectedColor.yellow) {
             posicaoservolan1 = 0.6;
             posicaoservolan2 = 0.4;
             velocidadeideal = 2350;
 
-            if (sensor.getDetectedColor(telemetry) != ultimacorLida) {
+            if (corLida != ultimacorLida) {
                 timersensor = System.currentTimeMillis();
-                ultimacorLida = Teste_colorsensor.DetectedColor.yellow;
+                ultimacorLida = corLida;
             }
         }
 
@@ -261,4 +263,3 @@ public class Teleop_pedrin extends OpMode {
         telemetry.update();
         }
     }
-

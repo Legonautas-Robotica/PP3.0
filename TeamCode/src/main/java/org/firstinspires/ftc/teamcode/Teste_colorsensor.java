@@ -1,18 +1,23 @@
 package org.firstinspires.ftc.teamcode;
 
-import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.hardware.broadcom.BroadcomColorSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 public class Teste_colorsensor {
-    NormalizedColorSensor colorsensor;
-    boolean detecteiazul = false;
+    private final BroadcomColorSensor colorsensor;
 
     public Teste_colorsensor(HardwareMap hardwareMap) {
-        colorsensor = hardwareMap.get(NormalizedColorSensor.class, "sensordecor");
+        colorsensor = hardwareMap.get(BroadcomColorSensor.class, "sensordecor");
+
+        BroadcomColorSensor.Parameters parameters = colorsensor.getParameters();
+        parameters.lightSensorMeasRate = BroadcomColorSensor.LSMeasurementRate.R25ms;
+        if (!colorsensor.initialize(parameters)) {
+            throw new IllegalStateException("Nao foi possivel inicializar o sensor de cor.");
+        }
+
         colorsensor.setGain(8);
     }
 
@@ -27,15 +32,12 @@ public class Teste_colorsensor {
     public DetectedColor getDetectedColor(Telemetry telemetry){
         NormalizedRGBA colors = colorsensor.getNormalizedColors();
 
-
         float normRed, normGreen, normBlue;
         normRed = colors.red / colors.alpha;
         normGreen = colors.green / colors.alpha;
         normBlue = colors.blue / colors.alpha;
 
-
-
-        telemetry.addData("red", normRed );
+        telemetry.addData("red", normRed);
         telemetry.addData("green", normGreen);
         telemetry.addData("blue", normBlue);
 
