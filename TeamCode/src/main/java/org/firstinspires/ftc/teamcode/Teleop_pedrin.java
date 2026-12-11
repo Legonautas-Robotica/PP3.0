@@ -43,7 +43,7 @@ public class Teleop_pedrin extends OpMode {
 
     double xRobo, yRobo, dist, distParaAlvo, headingRobo = 0;
 
-    long timervelocidade = System.currentTimeMillis(), timersensor = System.currentTimeMillis();
+    long timervelocidade = System.currentTimeMillis(), timersensor = System.currentTimeMillis(), diferencaTempo;
 
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
@@ -162,11 +162,11 @@ public class Teleop_pedrin extends OpMode {
 
         // lan.setPower(gamepad1.right _stick_y*0.7);
 
-
-        if (gamepad2.right_trigger_pressed && System.currentTimeMillis() - timersensor > tempoEmMilissegundosParaAjustarOLancador) {
-            transferidor.setPower(-0.8);
-        } else if (gamepad2.left_trigger_pressed && System.currentTimeMillis() - timersensor > tempoEmMilissegundosParaAjustarOLancador) {
-            transferidor.setPower(-1.0);
+        diferencaTempo = System.currentTimeMillis() - timersensor;
+        if (gamepad2.right_trigger_pressed) {
+            transferidor.setPower(0.9);
+        } else if (gamepad2.left_trigger_pressed && diferencaTempo > tempoEmMilissegundosParaAjustarOLancador) { //(diferencaTempo < 100 || diferencaTempo > 1000)      diferencaTempo > tempoEmMilissegundosParaAjustarOLancador
+            transferidor.setPower(1.0);
         } else {
             transferidor.setPower(0);
         }
@@ -234,26 +234,27 @@ public class Teleop_pedrin extends OpMode {
             }
 
  */
+        if (diferencaTempo > 100) {
+            Teste_colorsensor.DetectedColor corLida = sensor.getDetectedColor(telemetry);
+            if (corLida == Teste_colorsensor.DetectedColor.blue) {
+                posicaoservolan1 = 0.2;
+                posicaoservolan2 = 0.6;
+                velocidadeideal = 2475;
 
-        Teste_colorsensor.DetectedColor corLida = sensor.getDetectedColor(telemetry);
-        if (corLida == Teste_colorsensor.DetectedColor.blue) {
-            posicaoservolan1 = 0.2;
-            posicaoservolan2 = 0.6;
-            velocidadeideal = 2475;
+                if (corLida != ultimacorLida) {
+                    timersensor = System.currentTimeMillis();
+                    ultimacorLida = corLida;
+                }
 
-            if (corLida != ultimacorLida) {
-                timersensor = System.currentTimeMillis();
-                ultimacorLida = corLida;
-            }
+            } else if (corLida == Teste_colorsensor.DetectedColor.yellow) {
+                posicaoservolan1 = 0.6;
+                posicaoservolan2 = 0.4;
+                velocidadeideal = 2350;
 
-        } else if (corLida == Teste_colorsensor.DetectedColor.yellow) {
-            posicaoservolan1 = 0.6;
-            posicaoservolan2 = 0.4;
-            velocidadeideal = 2350;
-
-            if (corLida != ultimacorLida) {
-                timersensor = System.currentTimeMillis();
-                ultimacorLida = corLida;
+                if (corLida != ultimacorLida) {
+                    timersensor = System.currentTimeMillis();
+                    ultimacorLida = corLida;
+                }
             }
         }
 
