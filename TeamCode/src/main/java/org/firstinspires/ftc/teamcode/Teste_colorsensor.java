@@ -47,7 +47,10 @@ public class Teste_colorsensor {
         } else if (normBlue <= 0.05 && normGreen >= 0.09 ) {
             telemetry.addData("cor", "amarelo" );
             return  DetectedColor.yellow;
-        }else {
+        } else if (normRed >= 0.09 ) {
+            telemetry.addData("cor", "vermelho" );
+            return  DetectedColor.red;
+        } else {
             return DetectedColor.UNKNOWN;
         }
     }

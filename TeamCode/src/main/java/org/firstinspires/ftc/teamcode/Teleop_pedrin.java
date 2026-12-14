@@ -64,6 +64,8 @@ public class Teleop_pedrin extends OpMode {
 
     private Limelight3A limelight3A;
 
+    Torreta torreta;
+
     @Override
     public void init() {
 
@@ -97,6 +99,8 @@ public class Teleop_pedrin extends OpMode {
         mecanismos = new Robo(hardwareMap, "vermelho");
 
         sensor = new Teste_colorsensor(hardwareMap);
+
+        torreta = new Torreta(hardwareMap);
     }
 
     @Override
@@ -236,7 +240,7 @@ public class Teleop_pedrin extends OpMode {
  */
         if (diferencaTempo > 100) {
             Teste_colorsensor.DetectedColor corLida = sensor.getDetectedColor(telemetry);
-            if (corLida == Teste_colorsensor.DetectedColor.blue) {
+            if (corLida == Teste_colorsensor.DetectedColor.blue ||corLida == Teste_colorsensor.DetectedColor.red ) {
                 posicaoservolan1 = 0.2;
                 posicaoservolan2 = 0.6;
                 velocidadeideal = 2475;
@@ -257,6 +261,8 @@ public class Teleop_pedrin extends OpMode {
                 }
             }
         }
+        follower.update();
+        torreta.update(follower);
 
         telemetry.addData("velocidadeideal", velocidadeideal);
         telemetry.addData("velocidade atual", mecanismos.getRPM());
