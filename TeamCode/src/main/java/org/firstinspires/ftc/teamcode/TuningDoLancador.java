@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 @TeleOp
 public class TuningDoLancador extends OpMode {
     public DcMotorEx lan;
+
     public double maiorvelo = 1500;
     public double menorvelo = 900;
     double velocidadeAlvo = maiorvelo;
