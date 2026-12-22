@@ -14,15 +14,16 @@ public class Robo {
     DcMotor intake, transferidor;
     private double gearRatio = 1;
     private double encoderCPM = 28;
+    double posicaoservolan1 = 0.5, posicaoservolan2 = 0.5;
     IMU imu;
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeAlvo = 2300;
+    int velocidadeideal = 2375;
     String statuslancador = "";
     Servo portinha, cremalheira1, cremalheira2;
     long timervelocidade = System.currentTimeMillis();
-    double kS = 0.014;
-    double kP = 0.003;
-    double kV = 0.000190;
+    public double kV = 0.000191;
+    public double kS = 0.0143;
+    public double kP = 0.0030;
     double ff;
     double erro;
     double fB;
@@ -34,7 +35,16 @@ public class Robo {
         transferidor = h.get(DcMotor.class, "transfer");
         lan = h.get(DcMotorEx.class, "lan");
         lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        lan.setDirection(DcMotorEx.Direction.REVERSE);
+        lan.setDirection(DcMotorEx.Direction.FORWARD);
+
+        portinha = h.get(Servo.class, "portinha");
+        cremalheira1 = h.get(Servo.class, "cremalheira1");
+        cremalheira2 = h.get(Servo.class, "cremalheira2");
+
+        posicaoservolan1 = 0.65;
+        posicaoservolan2 = 0.3;
+
+        ajustarcompressao("polen");
 
         transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -72,12 +82,31 @@ public class Robo {
         portinha.setPosition(0.4);
     }
 
+    public void ajustarcompressao(String elemento){
+        if (Objects.equals(elemento, "polen")){
+            posicaoservolan1 = 0.65;
+            posicaoservolan2 = 0.3;
+
+            velocidadeideal = 2300;
+        }
+        else if (Objects.equals(elemento, "nectar")) {
+            posicaoservolan1 = 0.35;
+            posicaoservolan2 = 0.75;
+
+            velocidadeideal = 2475;
+        }
+
+        cremalheira1.setPosition(posicaoservolan1);
+        cremalheira2.setPosition(posicaoservolan2);
+        ajustarvelocidade(velocidadeideal);
+    }
+
     public void fechar_servo() {
         portinha.setPosition(0.15);
     }
 
     public boolean pode_lancar() {
-        if (Math.abs(getRPM() - velocidadeAlvo) <= 50) {
+        if (Math.abs(getRPM() - velocidadeideal) <= 50) {
             return true;
         } else {
             return false;
@@ -118,8 +147,8 @@ public class Robo {
 
     public void lancar() {
         long temporizadorLancamento = System.currentTimeMillis();
-        while (System.currentTimeMillis() - temporizadorLancamento < 2000) {
-            ajustarvelocidade(2300);
+        while (System.currentTimeMillis() - temporizadorLancamento < 2500) {
+            ajustarvelocidade(velocidadeideal);
             if (pode_lancar()) {
                 //abrir_servo();
                 coletar(true, true);

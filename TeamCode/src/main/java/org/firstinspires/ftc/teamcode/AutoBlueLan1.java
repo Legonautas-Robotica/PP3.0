@@ -27,7 +27,7 @@ public class AutoBlueLan1 extends OpMode {
     private Follower follower; // you added this before
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose start= p.of(79.0, 8.5, 90);
-    private final Pose lanca1 = p.of(85.0, 20.0, 75);
+    private final Pose lanca1 = p.of(82.0, 12.0, 90);
     private final Pose p3 = p.of(120.0, 23.0, 90);
     private final Pose p4 = p.of(118.0, 95.0, 90);
     private final Pose p5 = p.of(87.0, 123.0, -75);
@@ -39,7 +39,6 @@ public class AutoBlueLan1 extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
-                instant(() -> mecanismos.ajustarvelocidade(2300)),
                 follow(follower, cT(start, lanca1)),
                 instant(() -> mecanismos.lancar()),
                 instant(() -> mecanismos.fechar_servo()),
@@ -70,7 +69,6 @@ public class AutoBlueLan1 extends OpMode {
         follower.setPose(start);
 
         mecanismos = new Robo(hardwareMap, "azul");
-
     }
 
     @Override

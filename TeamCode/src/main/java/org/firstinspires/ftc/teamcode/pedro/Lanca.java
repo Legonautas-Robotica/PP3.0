@@ -14,7 +14,7 @@ public class Lanca {
     public void init(HardwareMap h){
         lan = h.get(DcMotorEx.class, "lan");
         lan.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        lan.setDirection(DcMotorSimple.Direction.FORWARD);
+        lan.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     public void setMotorPower(double power){
