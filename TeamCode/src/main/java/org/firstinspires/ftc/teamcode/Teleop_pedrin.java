@@ -6,13 +6,11 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
@@ -20,9 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
-import org.firstinspires.ftc.teamcode.pedro.procedures.Robo;
 
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 @TeleOp
@@ -37,7 +34,7 @@ public class Teleop_pedrin extends OpMode {
     DcMotor intake, transferidor;
 
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeideal = 2350, tempoEmMilissegundosParaAjustarOLancador = 500;
+    int velocidadeideal = 2300, tempoEmMilissegundosParaAjustarOLancador = 500;
     String statuslancador = "";
     private Follower follower;
     String mirar = "";
@@ -48,13 +45,13 @@ public class Teleop_pedrin extends OpMode {
 
     long timervelocidade = System.currentTimeMillis(), timersensor = System.currentTimeMillis(), diferencaTempo;
 
-    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 54.5)));
-    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 87.0)));
+    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 48.5)));
+    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 96.0)));
 
-    double xA, yA, distanciaIdeal = 43.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
+    double xA, yA, distanciaIdeal = 35.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
 
     private final PoseFactory p = PoseFactory.degrees(); // add this
-    private final Pose startPose = p.of(79.0, 8.5, 90);
+    private final Pose startPose = p.of(62.5, 133.0, 270);
     private Pose poseLan;
     boolean seguindoTrajetoria = false;
 
@@ -66,8 +63,7 @@ public class Teleop_pedrin extends OpMode {
     Teste_colorsensor.DetectedColor ultimacorLida = Teste_colorsensor.DetectedColor.yellow;
 
     private Limelight3A limelight3A;
-
-   // Torreta torreta;
+    Torreta torreta;
 
     @Override
     public void init() {
@@ -81,7 +77,7 @@ public class Teleop_pedrin extends OpMode {
         rampaFlower = hardwareMap.get(ServoImplEx.class, "rampaFlower");
         rampaFlower.setPwmRange(new PwmControl.PwmRange(500, 2500));
 
-        posicaoRampa = 0.1;
+        posicaoRampa = 0.5;
         rampaFlower.setPosition(posicaoRampa);
 
         posicaoservolan1 = 0.65;
@@ -93,27 +89,23 @@ public class Teleop_pedrin extends OpMode {
 
         intake = hardwareMap.get(DcMotor.class, "Intake");
 
-
-        //portinha = hardwareMap.get(Servo.class, "porta");
-        //portinha.setPosition(0.5);
-
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
 
         follower = Constants.create(hardwareMap);
-        follower.setPose(startPose);
 
         mecanismos = new Robo(hardwareMap, "vermelho");
 
         sensor = new Teste_colorsensor(hardwareMap);
 
-       // torreta = new Torreta(hardwareMap);
-       // torreta.init(hardwareMap);
+        torreta = new Torreta(gol1.get(0), gol1.get(1), gol2.get(0), gol2.get(1));
+        torreta.init(hardwareMap);
     }
 
     @Override
     public void start() {
+        follower.setPose(startPose);
         //limelight3A.start();
     }
 
@@ -127,7 +119,7 @@ public class Teleop_pedrin extends OpMode {
             posicaoservolan1 = 0.65;
             posicaoservolan2 = 0.3;
 
-            velocidadeideal = 2350;
+            velocidadeideal = 2300;
 
         } else if (gamepad1.x) {
             posicaoservolan1 = 0.35;
@@ -142,6 +134,12 @@ public class Teleop_pedrin extends OpMode {
             posicaoRampa = Math.max(0.0, posicaoRampa - aumento_ang[ang_index]);
         }
 
+        if (gamepad2.x) {
+            posicaoRampa = 0.03;
+        } else if (gamepad2.y) {
+            posicaoRampa = 0.5;
+        }
+
         rampaFlower.setPosition(posicaoRampa);
 
         cremalheira1.setPosition(posicaoservolan1);
@@ -150,15 +148,17 @@ public class Teleop_pedrin extends OpMode {
 
         if (!seguindoTrajetoria) {
             DrivePowers powers = ManualDrive.fieldCentric(
-                    gamepad1.left_stick_y,
-                    gamepad1.left_stick_x,
+                    -gamepad1.left_stick_y,
+                    -gamepad1.left_stick_x,
                     (gamepad1.left_trigger - gamepad1.right_trigger),
                     follower.pose().heading()
             );
             follower.manual(powers);
         }
+
         follower.update();
-        //torreta.update(follower);
+
+        torreta.update(follower);
 
         xRobo = follower.pose().x();
         yRobo = follower.pose().y();
@@ -176,7 +176,7 @@ public class Teleop_pedrin extends OpMode {
 
         diferencaTempo = System.currentTimeMillis() - timersensor;
         if (gamepad2.right_trigger_pressed) {
-            transferidor.setPower(0.9);
+            transferidor.setPower(-0.9);
         } else if (gamepad2.left_trigger_pressed && diferencaTempo > tempoEmMilissegundosParaAjustarOLancador) { //(diferencaTempo < 100 || diferencaTempo > 1000)      diferencaTempo > tempoEmMilissegundosParaAjustarOLancador
             transferidor.setPower(1.0);
         } else {
@@ -193,11 +193,11 @@ public class Teleop_pedrin extends OpMode {
 
 
 
-            if (gamepad1.a) {
-              //  portinha.setPosition(-0.7);
-            } else if (gamepad1.b) {
-               // portinha.setPosition(0.3);
-            }
+        if (gamepad1.a) {
+             mecanismos.abrir_servo();
+        } else if (gamepad1.b || (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2)) {
+             mecanismos.fechar_servo();
+        }
 
 
 
@@ -281,9 +281,19 @@ public class Teleop_pedrin extends OpMode {
         telemetry.addData("PosicaoCrema1", posicaoservolan1);
         telemetry.addData("PosicaoCrema2", posicaoservolan2);
         telemetry.addData("ServoRampa", posicaoRampa);
-        //telemetry.addData("alvo torreta", torreta.getTargetGoal());
-        //telemetry.addData("angulo alvo torreta", torreta.getTargetAngleDegrees());
-        //telemetry.addData("posicao alvo torreta", torreta.getTargetPosition());
+        telemetry.addData("alvo torreta", torreta.getTargetGoal());
+        telemetry.addData("angulo alvo torreta", torreta.getTargetAngleDegrees());
+        telemetry.addData("angulo comando torreta", torreta.getCommandedAngleDegrees());
+        telemetry.addData("angulo atual torreta", torreta.getCurrentAngleDegrees());
+        telemetry.addData("encoder torreta", torreta.getCurrentEncoderPosition());
+        telemetry.addData("mira alcançavel", torreta.isTargetReachable());
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        if (torreta != null) {
+            torreta.stop();
+        }
     }
 }

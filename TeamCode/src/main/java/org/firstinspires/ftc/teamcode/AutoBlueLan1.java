@@ -19,7 +19,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-import org.firstinspires.ftc.teamcode.pedro.procedures.Robo;
 
 @Autonomous
 public class AutoBlueLan1 extends OpMode {
@@ -42,6 +41,7 @@ public class AutoBlueLan1 extends OpMode {
                 follow(follower, cT(start, lanca1)),
                 instant(() -> mecanismos.lancar()),
                 instant(() -> mecanismos.fechar_servo()),
+                //instant(() -> mecanismos.baixar_rampa()),
                 instant(() -> mecanismos.coletar(false,false)),
                 follow(follower, cT(lanca1, p3)),
                 instant(() -> mecanismos.coletar(true,true)),

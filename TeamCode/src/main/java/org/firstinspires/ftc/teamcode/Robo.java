@@ -1,11 +1,13 @@
-package org.firstinspires.ftc.teamcode.pedro.procedures;
+package org.firstinspires.ftc.teamcode;
 import static java.lang.Math.abs;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import java.util.Objects;
 
@@ -14,12 +16,13 @@ public class Robo {
     DcMotor intake, transferidor;
     private double gearRatio = 1;
     private double encoderCPM = 28;
-    double posicaoservolan1 = 0.5, posicaoservolan2 = 0.5;
+    double posicaoservolan1 = 0.5, posicaoservolan2 = 0.5, posicaoRampa = 0.5;
     IMU imu;
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeideal = 2375;
+    int velocidadeideal = 2300;
     String statuslancador = "";
     Servo portinha, cremalheira1, cremalheira2;
+    ServoImplEx rampaFlower;
     long timervelocidade = System.currentTimeMillis();
     public double kV = 0.000191;
     public double kS = 0.0143;
@@ -37,9 +40,16 @@ public class Robo {
         lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lan.setDirection(DcMotorEx.Direction.FORWARD);
 
-        portinha = h.get(Servo.class, "portinha");
+        portinha = h.get(Servo.class, "porta");
+        portinha.setPosition(0.5);
         cremalheira1 = h.get(Servo.class, "cremalheira1");
         cremalheira2 = h.get(Servo.class, "cremalheira2");
+        rampaFlower = h.get(ServoImplEx.class, "rampaFlower");
+        rampaFlower.setPwmRange(new PwmControl.PwmRange(500, 2500));
+
+        posicaoRampa = 0.5;
+        rampaFlower.setPosition(posicaoRampa);
+
 
         posicaoservolan1 = 0.65;
         posicaoservolan2 = 0.3;
@@ -79,7 +89,7 @@ public class Robo {
 
 
     public void abrir_servo() {
-        portinha.setPosition(0.4);
+        portinha.setPosition(0.67);
     }
 
     public void ajustarcompressao(String elemento){
@@ -102,7 +112,7 @@ public class Robo {
     }
 
     public void fechar_servo() {
-        portinha.setPosition(0.15);
+        portinha.setPosition(0.5);
     }
 
     public boolean pode_lancar() {
@@ -111,6 +121,12 @@ public class Robo {
         } else {
             return false;
         }
+    }
+    public void baixar_rampa(){
+        posicaoRampa = 0.03;
+    }
+    public void subir_rampa(){
+        posicaoRampa = 0.5;
     }
 
     public void setMotorPower(double power){
@@ -146,6 +162,7 @@ public class Robo {
     }
 
     public void lancar() {
+        abrir_servo();
         long temporizadorLancamento = System.currentTimeMillis();
         while (System.currentTimeMillis() - temporizadorLancamento < 2500) {
             ajustarvelocidade(velocidadeideal);
@@ -164,6 +181,7 @@ public class Robo {
             }
              */
         }
+        fechar_servo();
     }
 
 }

@@ -19,7 +19,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-import org.firstinspires.ftc.teamcode.pedro.procedures.Robo;
 
 @Autonomous
 public class AutoRedLan1 extends OpMode {
