@@ -40,16 +40,16 @@ public class AutoBlueLan1 extends OpMode {
         return sequential(
                 follow(follower, cT(start, lanca1)),
                 instant(() -> mecanismos.lancar()),
-                instant(() -> mecanismos.fechar_servo()),
+                instant(() -> mecanismos.fechar_portinha()),
                 //instant(() -> mecanismos.baixar_rampa()),
-                instant(() -> mecanismos.coletar(false,false)),
+                instant(() -> mecanismos.giraTudo(false,false)),
                 follow(follower, cT(lanca1, p3)),
-                instant(() -> mecanismos.coletar(true,true)),
+                instant(() -> mecanismos.giraTudo(true,true)),
                 follow(follower, cT(p3, p4)),
-                instant(() -> mecanismos.coletar(false,false)),
+                instant(() -> mecanismos.giraTudo(false,false)),
                 follow(follower, cT(p4, p5)),
                 instant(() -> mecanismos.lancar()),
-                instant(() -> mecanismos.coletar(false,false)),
+                instant(() -> mecanismos.giraTudo(false,false)),
                 follow(follower, cT(p5, p6)),
                 follow(follower, cT(p6, p7))
 

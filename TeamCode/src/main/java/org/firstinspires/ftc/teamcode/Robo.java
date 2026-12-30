@@ -1,14 +1,18 @@
 package org.firstinspires.ftc.teamcode;
 import static java.lang.Math.abs;
 
+import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public class Robo {
@@ -32,6 +36,10 @@ public class Robo {
     double fB;
     double forca;
     String alianca;
+    Torreta torreta;
+
+    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 48.5)));
+    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 96.0)));
 
     public Robo(HardwareMap h, String alianca) {
         intake = h.get(DcMotor.class, "Intake");
@@ -58,11 +66,32 @@ public class Robo {
 
         transferidor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         transferidor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        transferidor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
         this.alianca = alianca;
+
+        if (Objects.equals(alianca, "vermelho")) {
+            torreta = new Torreta(gol1.get(0), gol1.get(1), gol2.get(0), gol2.get(1));
+            torreta.init(h);
+        }
+    }
+
+    public void giraTudo(boolean girarIntake, boolean girarTransfer) {
+        if (girarIntake) {
+            intake.setPower(1.0);
+        } else {
+            intake.setPower(0);
+        }
+
+        if (girarTransfer) {
+            transferidor.setPower(1.0);
+        } else {
+            transferidor.setPower(0);
+        }
     }
 
     public void coletar(boolean girarIntake, boolean girarTransfer) {
@@ -77,6 +106,21 @@ public class Robo {
         } else {
             transferidor.setPower(0);
         }
+
+        long coletatempo = System.currentTimeMillis();
+        while ((System.currentTimeMillis() - coletatempo) < 3000) {
+
+        }
+    }
+
+    public void baixar_rampaFlower() {
+        posicaoRampa = 0.03;
+        rampaFlower.setPosition(posicaoRampa);
+    }
+
+    public void subir_rampaFlower() {
+        posicaoRampa = 0.5;
+        rampaFlower.setPosition(posicaoRampa);
     }
 
     public void comprePolen(){
@@ -87,8 +131,7 @@ public class Robo {
         cremalheira1.setPosition(0.0);
     }
 
-
-    public void abrir_servo() {
+    public void abrir_portinha() {
         portinha.setPosition(0.67);
     }
 
@@ -108,10 +151,10 @@ public class Robo {
 
         cremalheira1.setPosition(posicaoservolan1);
         cremalheira2.setPosition(posicaoservolan2);
-        ajustarvelocidade(velocidadeideal);
+        //ajustarvelocidade(velocidadeideal);
     }
 
-    public void fechar_servo() {
+    public void fechar_portinha() {
         portinha.setPosition(0.5);
     }
 
@@ -148,30 +191,21 @@ public class Robo {
         setMotorPower(forca);
     }
 
-    public void mirar(double xR, double yR, double yG, double dist) {
-        if (Objects.equals(alianca, "vermelho")) {
-            if (yR > 95) { //to mirando no gol (57, 87)
-                Math.asin((yR - yG) / dist);
-                if (xR > 57) { //cateto oposto é o delta x
-
-                } else { //cateto oposto é o delta y
-
-                }
-            }
-        }
+    public void mirar(Follower follower) {
+        torreta.update(follower);
     }
 
     public void lancar() {
-        abrir_servo();
+        abrir_portinha();
         long temporizadorLancamento = System.currentTimeMillis();
-        while (System.currentTimeMillis() - temporizadorLancamento < 2500) {
+        while (System.currentTimeMillis() - temporizadorLancamento < 3000) {
             ajustarvelocidade(velocidadeideal);
             if (pode_lancar()) {
                 //abrir_servo();
-                coletar(true, true);
+                giraTudo(true, true);
             } else {
                 //fechar_servo();
-                coletar(false, false);
+                giraTudo(false, false);
             }
 
 
@@ -181,7 +215,8 @@ public class Robo {
             }
              */
         }
-        fechar_servo();
+        fechar_portinha();
+        giraTudo(false, false);
     }
 
 }

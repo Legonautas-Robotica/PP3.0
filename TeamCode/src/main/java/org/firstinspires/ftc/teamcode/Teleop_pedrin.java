@@ -48,7 +48,7 @@ public class Teleop_pedrin extends OpMode {
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 48.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 96.0)));
 
-    double xA, yA, distanciaIdeal = 35.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
+    double xA, yA, distanciaIdeal = 40.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
 
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose startPose = p.of(62.5, 133.0, 270);
@@ -63,7 +63,6 @@ public class Teleop_pedrin extends OpMode {
     Teste_colorsensor.DetectedColor ultimacorLida = Teste_colorsensor.DetectedColor.yellow;
 
     private Limelight3A limelight3A;
-    Torreta torreta;
 
     @Override
     public void init() {
@@ -98,9 +97,6 @@ public class Teleop_pedrin extends OpMode {
         mecanismos = new Robo(hardwareMap, "vermelho");
 
         sensor = new Teste_colorsensor(hardwareMap);
-
-        torreta = new Torreta(gol1.get(0), gol1.get(1), gol2.get(0), gol2.get(1));
-        torreta.init(hardwareMap);
     }
 
     @Override
@@ -158,7 +154,7 @@ public class Teleop_pedrin extends OpMode {
 
         follower.update();
 
-        torreta.update(follower);
+        mecanismos.mirar(follower);
 
         xRobo = follower.pose().x();
         yRobo = follower.pose().y();
@@ -194,9 +190,9 @@ public class Teleop_pedrin extends OpMode {
 
 
         if (gamepad1.a) {
-             mecanismos.abrir_servo();
+             mecanismos.abrir_portinha();
         } else if (gamepad1.b || (abs(gamepad1.left_stick_y) > 0.2 || abs(gamepad1.left_stick_x) > 0.2)) {
-             mecanismos.fechar_servo();
+             mecanismos.fechar_portinha();
         }
 
 
@@ -281,19 +277,19 @@ public class Teleop_pedrin extends OpMode {
         telemetry.addData("PosicaoCrema1", posicaoservolan1);
         telemetry.addData("PosicaoCrema2", posicaoservolan2);
         telemetry.addData("ServoRampa", posicaoRampa);
-        telemetry.addData("alvo torreta", torreta.getTargetGoal());
-        telemetry.addData("angulo alvo torreta", torreta.getTargetAngleDegrees());
-        telemetry.addData("angulo comando torreta", torreta.getCommandedAngleDegrees());
-        telemetry.addData("angulo atual torreta", torreta.getCurrentAngleDegrees());
-        telemetry.addData("encoder torreta", torreta.getCurrentEncoderPosition());
-        telemetry.addData("mira alcançavel", torreta.isTargetReachable());
+        telemetry.addData("alvo torreta", mecanismos.torreta.getTargetGoal());
+        telemetry.addData("angulo alvo torreta", mecanismos.torreta.getTargetAngleDegrees());
+        telemetry.addData("angulo comando torreta", mecanismos.torreta.getCommandedAngleDegrees());
+        telemetry.addData("angulo atual torreta", mecanismos.torreta.getCurrentAngleDegrees());
+        telemetry.addData("encoder torreta", mecanismos.torreta.getCurrentEncoderPosition());
+        telemetry.addData("mira alcançavel", mecanismos.torreta.isTargetReachable());
         telemetry.update();
     }
 
     @Override
     public void stop() {
-        if (torreta != null) {
-            torreta.stop();
+        if (mecanismos != null && mecanismos.torreta != null) {
+            mecanismos.torreta.stop();
         }
     }
 }

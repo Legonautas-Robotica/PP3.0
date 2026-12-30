@@ -10,16 +10,21 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 public class Torreta {
     private static final double GOAL_SELECTION_Y = 70.0;
     private static final double GOAL_SELECTION_HYSTERESIS = 1.0;
-    private static final double MIN_TURRET_ANGLE_DEGREES = -170.0;
-    private static final double MAX_TURRET_ANGLE_DEGREES = 170.0;
+    private static final double MIN_TURRET_ANGLE_DEGREES = -260.0;
+    private static final double MAX_TURRET_ANGLE_DEGREES = 80.0;
     private static final double HD_HEX_TICKS_PER_MOTOR_REVOLUTION = 28.0;
     private static final double MOTOR_TO_TURRET_GEAR_RATIO = 15.0;
     private static final double TURRET_TICKS_PER_REVOLUTION =
             HD_HEX_TICKS_PER_MOTOR_REVOLUTION * MOTOR_TO_TURRET_GEAR_RATIO;
-    private static final double MOTOR_POWER = 1.0;
     private static final double MAX_TARGET_SLEW_DEGREES_PER_SECOND = 270.0;
-    private static final int MIN_TARGET_UPDATE_TICKS = 2;
-    private static final double POSITION_TOLERANCE_DEGREES = 0.5;
+    private static final double KP = 0.015;
+    private static final double KI = 0.02;
+    private static final double KD = 0.00075;
+    private static final double KF = 0.05;
+    private static final double KV = 0.0;
+    private static final double CONTROL_TOLERANCE_DEGREES = 1.0;
+    private static final double I_ZONE_DEGREES = 8.0;
+    private static final double MAX_POWER = 0.5;
 
     private final double gol1X;
     private final double gol1Y;
@@ -34,6 +39,8 @@ public class Torreta {
     private boolean goalSelectionInitialized;
     private boolean targetReachable = true;
     private long previousUpdateNanos;
+    private double previousErrorDegrees;
+    private double integral;
 
     public Torreta(double gol1X, double gol1Y, double gol2X, double gol2Y) {
         requireFinite(gol1X, "gol1 X");
@@ -51,15 +58,14 @@ public class Torreta {
         turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setTargetPosition(0);
-        turretMotor.setTargetPositionTolerance(
-                (int) Math.round(TURRET_TICKS_PER_REVOLUTION * POSITION_TOLERANCE_DEGREES / 360.0));
-        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        turretMotor.setPower(MOTOR_POWER);
+        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        turretMotor.setPower(0.0);
 
         targetPosition = 0;
         commandedAngleDegrees = 0.0;
         previousUpdateNanos = 0L;
+        previousErrorDegrees = 0.0;
+        integral = 0.0;
     }
 
     public double update(Follower follower) {
@@ -108,6 +114,7 @@ public class Torreta {
         targetReachable = true;
         double deltaTime = getDeltaTimeSeconds();
         double maxStep = MAX_TARGET_SLEW_DEGREES_PER_SECOND * deltaTime;
+        double previousCommandedAngleDegrees = commandedAngleDegrees;
         commandedAngleDegrees += clamp(reachableAngle - commandedAngleDegrees, -maxStep, maxStep);
         commandedAngleDegrees = clamp(
                 commandedAngleDegrees,
@@ -115,11 +122,10 @@ public class Torreta {
                 MAX_TURRET_ANGLE_DEGREES
         );
 
-        int newTargetPosition = ticksForAngle(commandedAngleDegrees);
-        if (Math.abs(newTargetPosition - targetPosition) >= MIN_TARGET_UPDATE_TICKS) {
-            targetPosition = newTargetPosition;
-            turretMotor.setTargetPosition(targetPosition);
-        }
+        double commandedVelocity = (commandedAngleDegrees - previousCommandedAngleDegrees)
+                / Math.max(deltaTime, 0.001);
+        updatePidf(commandedAngleDegrees, commandedVelocity, deltaTime);
+        targetPosition = ticksForAngle(commandedAngleDegrees);
         return requestedAngleDegrees;
     }
 
@@ -208,8 +214,35 @@ public class Torreta {
         if (safePosition != targetPosition) {
             targetPosition = safePosition;
             commandedAngleDegrees = safeAngle;
-            turretMotor.setTargetPosition(targetPosition);
         }
+        updatePidf(safeAngle, 0.0, 0.02);
+    }
+
+    private void updatePidf(double targetAngleDegrees, double targetVelocityDegreesPerSecond,
+                            double deltaTime) {
+        double error = targetAngleDegrees - getCurrentAngleDegrees();
+        double derivative = (error - previousErrorDegrees) / Math.max(deltaTime, 0.001);
+        previousErrorDegrees = error;
+
+        if (Math.abs(error) < I_ZONE_DEGREES) {
+            integral += error * deltaTime;
+        } else {
+            integral = 0.0;
+        }
+
+        double feedforward = Math.abs(error) > CONTROL_TOLERANCE_DEGREES
+                ? KF * Math.signum(error)
+                : 0.0;
+        double output = clamp(
+                KP * error
+                        + KI * integral
+                        + KD * derivative
+                        + feedforward
+                        + KV * targetVelocityDegreesPerSecond,
+                -MAX_POWER,
+                MAX_POWER
+        );
+        turretMotor.setPower(-output);
     }
 
     private int ticksForAngle(double angleDegrees) {
@@ -222,7 +255,7 @@ public class Torreta {
                 ? 0.02
                 : (now - previousUpdateNanos) / 1_000_000_000.0;
         previousUpdateNanos = now;
-        return clamp(deltaTime, 0.0, 0.05);
+        return clamp(deltaTime, 0.001, 0.05);
     }
 
     private static double normalizeDegrees(double angle) {

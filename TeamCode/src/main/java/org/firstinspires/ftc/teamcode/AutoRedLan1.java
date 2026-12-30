@@ -25,26 +25,30 @@ public class AutoRedLan1 extends OpMode {
     public Robo mecanismos;
     private Follower follower; // you added this before
     private final PoseFactory p = PoseFactory.degrees(); // add this
-    private final Pose p1 = p.of(60, 9.3, 90);
-    private final Pose p2 = p.of(86, 22, 90);
-    private final Pose p3 = p.of(128, 29, 15);
-    private final Pose p4 = p.of(129, 67, 90);
-    private final Pose p5 = p.of(86, 115, 270);
-    private final Pose p6 = p.of(20, 115, 180);
-    private final Pose p7 = p.of(16, 67, 270);
+    private final Pose start = p.of(55.0, 8.0, 90);
+    private final Pose p2 = p.of(28.0, 46.0, 180);
+    private final Pose p3 = p.of(13.5, 46.0, 180);
+    private final Pose p4 = p.of(33.0, 127.0, 90);
+    private final Pose p5 = p.of(44.0, 120.0, 90);
+    private final Pose p6 = p.of(44.0, 130.5, 90);
+    private final Pose p7 = p.of(14.0, 122.0, 90);
 
     public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
 
     private Command autoRoutine() {
         return sequential(
-                follow(follower, cT(p1, p2)),
                 instant(() -> mecanismos.lancar()),
+                follow(follower, cT(start, p2)), //paralelo com o de cima
+                instant(() -> mecanismos.baixar_rampaFlower()), //paralelo com o de cima
                 follow(follower, cT(p2, p3)),
-                instant (() -> mecanismos.coletar(true, true)),
-                follow(follower, cT(p3, p4)),
-                follow(follower, cT(p4, p5)),
+                instant (() -> mecanismos.coletar(true, true)), //paralelo com o de cima
+                follow(follower, cT(p3, p2)),
+                follow(follower, cT(p2, p4)),
                 instant(() -> mecanismos.lancar()),
+                follow(follower, cT(p4, p5)),
                 follow(follower, cT(p5, p6)),
+                instant (() -> mecanismos.coletar(true, true)), //paralelo com o de cima
+                instant(() -> mecanismos.lancar()),
                 follow(follower, cT(p6, p7))
 
                 //autonoma feita para testar quando os engenheiros colocarem o lançador novamente
@@ -57,7 +61,7 @@ public class AutoRedLan1 extends OpMode {
     public void init() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
-        follower.setPose(p1);
+        follower.setPose(start);
 
         mecanismos = new Robo(hardwareMap, "vermelho");
 
@@ -72,6 +76,7 @@ public class AutoRedLan1 extends OpMode {
     @Override
     public void loop() {
         follower.update();
+        mecanismos.mirar(follower);
         Scheduler.execute();
         telemetry.addData("pose", follower.localizer.pose());
         telemetry.update();
