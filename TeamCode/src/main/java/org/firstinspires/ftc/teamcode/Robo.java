@@ -259,7 +259,7 @@ public class Robo {
                     boolean pronto = pode_lancar();
                     giraTudo(pronto, pronto);
                 })
-                .setDone(() -> System.nanoTime() - inicioNanos[0] >= 4_000_000_000L)
+                .setDone(() -> System.nanoTime() - inicioNanos[0] >= 3_000_000_000L)
                 .setEnd(endCondition -> {
                     fechar_portinha();
                     giraTudo(false, false);
