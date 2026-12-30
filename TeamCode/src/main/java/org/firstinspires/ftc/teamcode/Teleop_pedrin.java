@@ -45,10 +45,10 @@ public class Teleop_pedrin extends OpMode {
 
     long timervelocidade = System.currentTimeMillis(), timersensor = System.currentTimeMillis(), diferencaTempo;
 
-    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 48.5)));
-    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 96.0)));
+    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 51.0)));//57, 48.5
+    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 83.0)));//57, 96
 
-    double xA, yA, distanciaIdeal = 40.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
+    double xA, yA, distanciaIdeal = 45.0, ygol2 = gol2.get(1), xgol2 = gol2.get(0), yGol1 = gol1.get(1), xGol1 = gol1.get(0);
 
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose startPose = p.of(62.5, 133.0, 270);

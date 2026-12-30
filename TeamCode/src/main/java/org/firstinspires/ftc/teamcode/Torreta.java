@@ -10,19 +10,18 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 public class Torreta {
     private static final double GOAL_SELECTION_Y = 70.0;
     private static final double GOAL_SELECTION_HYSTERESIS = 1.0;
-    private static final double MIN_TURRET_ANGLE_DEGREES = -260.0;
-    private static final double MAX_TURRET_ANGLE_DEGREES = 80.0;
+    private static final double MIN_TURRET_ANGLE_DEGREES = -180.0;
+    private static final double MAX_TURRET_ANGLE_DEGREES = 180.0;
     private static final double HD_HEX_TICKS_PER_MOTOR_REVOLUTION = 28.0;
     private static final double MOTOR_TO_TURRET_GEAR_RATIO = 15.0;
     private static final double TURRET_TICKS_PER_REVOLUTION =
             HD_HEX_TICKS_PER_MOTOR_REVOLUTION * MOTOR_TO_TURRET_GEAR_RATIO;
-    private static final double MAX_TARGET_SLEW_DEGREES_PER_SECOND = 270.0;
-    private static final double KP = 0.015;
+    private static final double KP = 0.075;
     private static final double KI = 0.02;
     private static final double KD = 0.00075;
     private static final double KF = 0.05;
     private static final double KV = 0.0;
-    private static final double CONTROL_TOLERANCE_DEGREES = 1.0;
+    private static final double CONTROL_TOLERANCE_DEGREES = 0.5;
     private static final double I_ZONE_DEGREES = 8.0;
     private static final double MAX_POWER = 0.5;
 
@@ -79,12 +78,13 @@ public class Torreta {
         if (turretMotor == null) {
             throw new IllegalStateException("Chame init() antes de atualizar a torreta.");
         }
+        double deltaTime = getDeltaTimeSeconds();
         if (robotPose == null
                 || !Double.isFinite(robotPose.x())
                 || !Double.isFinite(robotPose.y())
                 || !Double.isFinite(robotPose.heading())) {
             targetReachable = false;
-            holdCurrentPosition();
+            holdCurrentPosition(deltaTime);
             return requestedAngleDegrees;
         }
 
@@ -95,7 +95,7 @@ public class Torreta {
         double deltaY = targetY - robotPose.y();
         if (deltaX == 0.0 && deltaY == 0.0) {
             targetReachable = false;
-            holdCurrentPosition();
+            holdCurrentPosition(deltaTime);
             return requestedAngleDegrees;
         }
 
@@ -107,24 +107,18 @@ public class Torreta {
         double reachableAngle = closestReachableEquivalent(requestedAngleDegrees, currentAngleDegrees);
         if (Double.isNaN(reachableAngle)) {
             targetReachable = false;
-            holdCurrentPosition();
+            holdCurrentPosition(deltaTime);
             return requestedAngleDegrees;
         }
 
         targetReachable = true;
-        double deltaTime = getDeltaTimeSeconds();
-        double maxStep = MAX_TARGET_SLEW_DEGREES_PER_SECOND * deltaTime;
-        double previousCommandedAngleDegrees = commandedAngleDegrees;
-        commandedAngleDegrees += clamp(reachableAngle - commandedAngleDegrees, -maxStep, maxStep);
         commandedAngleDegrees = clamp(
-                commandedAngleDegrees,
+                reachableAngle,
                 MIN_TURRET_ANGLE_DEGREES,
                 MAX_TURRET_ANGLE_DEGREES
         );
 
-        double commandedVelocity = (commandedAngleDegrees - previousCommandedAngleDegrees)
-                / Math.max(deltaTime, 0.001);
-        updatePidf(commandedAngleDegrees, commandedVelocity, deltaTime);
+        updatePidf(commandedAngleDegrees, 0.0, deltaTime);
         targetPosition = ticksForAngle(commandedAngleDegrees);
         return requestedAngleDegrees;
     }
@@ -146,6 +140,10 @@ public class Torreta {
             throw new IllegalStateException("Chame init() antes de ler o angulo da torreta.");
         }
         return -(turretMotor.getCurrentPosition() * 360.0 / TURRET_TICKS_PER_REVOLUTION);
+    }
+
+    public double getErrorDegrees() {
+        return commandedAngleDegrees - getCurrentAngleDegrees();
     }
 
     public int getCurrentEncoderPosition() {
@@ -203,7 +201,7 @@ public class Torreta {
         return closestAngle;
     }
 
-    private void holdCurrentPosition() {
+    private void holdCurrentPosition(double deltaTime) {
         double currentAngle = getCurrentAngleDegrees();
         double safeAngle = clamp(
                 currentAngle,
@@ -215,7 +213,7 @@ public class Torreta {
             targetPosition = safePosition;
             commandedAngleDegrees = safeAngle;
         }
-        updatePidf(safeAngle, 0.0, 0.02);
+        updatePidf(safeAngle, 0.0, deltaTime);
     }
 
     private void updatePidf(double targetAngleDegrees, double targetVelocityDegreesPerSecond,
@@ -255,7 +253,7 @@ public class Torreta {
                 ? 0.02
                 : (now - previousUpdateNanos) / 1_000_000_000.0;
         previousUpdateNanos = now;
-        return clamp(deltaTime, 0.001, 0.05);
+        return Math.max(deltaTime, 0.001);
     }
 
     private static double normalizeDegrees(double angle) {

@@ -13,8 +13,8 @@ public class PIDFTorreta extends OpMode {
     private static final double TOLERANCIA = 0.5;   // graus
     private static final double I_ZONA = 8.0;       // graus
     private static final double MAX_POWER = 0.5;
-    private static final double MIN_ANGULO = -260;
-    private static final double MAX_ANGULO = 80;
+    private static final double MIN_ANGULO = -170;
+    private static final double MAX_ANGULO = 170;
 
     private double kP = 0.015, kI = 0.02, kD = 0.00075, kF = 0.05, kV = 0.0;
     private boolean varrendo = false;

@@ -27,28 +27,30 @@ public class AutoRedLan1 extends OpMode {
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose start = p.of(55.0, 8.0, 90);
     private final Pose p2 = p.of(28.0, 46.0, 180);
-    private final Pose p3 = p.of(13.5, 46.0, 180);
-    private final Pose p4 = p.of(33.0, 127.0, 90);
-    private final Pose p5 = p.of(44.0, 120.0, 90);
-    private final Pose p6 = p.of(44.0, 130.5, 90);
+    private final Pose p3 = p.of(13.50, 46.0, 180);
+    private final Pose p4 = p.of(33.0, 128.0, 0);
+    private final Pose p5 = p.of(46.0, 120.0, 90);
+    private final Pose p6 = p.of(46.0, 128.25  , 90);
     private final Pose p7 = p.of(14.0, 122.0, 90);
 
-    public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
+    public Path cT(Pose posicaoInicial, Pose posicaoFinal) {
+        return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);
+    }
 
     private Command autoRoutine() {
         return sequential(
-                instant(() -> mecanismos.lancar()),
+                mecanismos.lancarCommand(),
                 follow(follower, cT(start, p2)), //paralelo com o de cima
                 instant(() -> mecanismos.baixar_rampaFlower()), //paralelo com o de cima
                 follow(follower, cT(p2, p3)),
                 instant (() -> mecanismos.coletar(true, true)), //paralelo com o de cima
                 follow(follower, cT(p3, p2)),
                 follow(follower, cT(p2, p4)),
-                instant(() -> mecanismos.lancar()),
+                mecanismos.lancarCommand(),
                 follow(follower, cT(p4, p5)),
                 follow(follower, cT(p5, p6)),
                 instant (() -> mecanismos.coletar(true, true)), //paralelo com o de cima
-                instant(() -> mecanismos.lancar()),
+                mecanismos.lancarCommand(),
                 follow(follower, cT(p6, p7))
 
                 //autonoma feita para testar quando os engenheiros colocarem o lançador novamente
@@ -79,6 +81,16 @@ public class AutoRedLan1 extends OpMode {
         mecanismos.mirar(follower);
         Scheduler.execute();
         telemetry.addData("pose", follower.localizer.pose());
+        telemetry.addData("Alvo selecionado", mecanismos.torreta.getTargetGoal());
+        telemetry.addData("Mira alcancavel", mecanismos.torreta.isTargetReachable());
+        telemetry.addData("Alvo torreta", "%.1f°",
+                mecanismos.torreta.getTargetAngleDegrees());
+        telemetry.addData("Comando torreta", "%.1f°",
+                mecanismos.torreta.getCommandedAngleDegrees());
+        telemetry.addData("Atual torreta", "%.1f°",
+                mecanismos.torreta.getCurrentAngleDegrees());
+        telemetry.addData("Erro torreta", "%.1f°",
+                mecanismos.torreta.getErrorDegrees());
         telemetry.update();
     }
 }

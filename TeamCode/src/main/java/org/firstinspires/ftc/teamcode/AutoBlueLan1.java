@@ -34,12 +34,14 @@ public class AutoBlueLan1 extends OpMode {
     private final Pose p7 = p.of(125.0, 47, -90);
 
 
-    public Path cT(Pose posicaoInicial, Pose posicaoFinal){return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);}
+    public Path cT(Pose posicaoInicial, Pose posicaoFinal) {
+        return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);
+    }
 
     private Command autoRoutine() {
         return sequential(
                 follow(follower, cT(start, lanca1)),
-                instant(() -> mecanismos.lancar()),
+                mecanismos.lancarCommand(),
                 instant(() -> mecanismos.fechar_portinha()),
                 //instant(() -> mecanismos.baixar_rampa()),
                 instant(() -> mecanismos.giraTudo(false,false)),
@@ -48,7 +50,7 @@ public class AutoBlueLan1 extends OpMode {
                 follow(follower, cT(p3, p4)),
                 instant(() -> mecanismos.giraTudo(false,false)),
                 follow(follower, cT(p4, p5)),
-                instant(() -> mecanismos.lancar()),
+                mecanismos.lancarCommand(),
                 instant(() -> mecanismos.giraTudo(false,false)),
                 follow(follower, cT(p5, p6)),
                 follow(follower, cT(p6, p7))
@@ -83,5 +85,15 @@ public class AutoBlueLan1 extends OpMode {
         Scheduler.execute();
         telemetry.addData("pose", follower.localizer.pose());
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        Scheduler.reset();
+        if (mecanismos != null) {
+            mecanismos.fechar_portinha();
+            mecanismos.giraTudo(false, false);
+            mecanismos.setMotorPower(0.0);
+        }
     }
 }

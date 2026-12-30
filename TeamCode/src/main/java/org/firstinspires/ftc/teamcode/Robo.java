@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode;
 import static java.lang.Math.abs;
 
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.CommandBuilder;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -10,12 +12,18 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.Range;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 public class Robo {
+    private static final double MAX_I_OUTPUT = 0.2;
+    private static final double REFERENCE_VOLTAGE = 12.5;
+    private static final double I_ZONE_RPM = 200.0;
+
     DcMotorEx motorDID, motorDIE, motorTD, motorTE, lan;
     DcMotor intake, transferidor;
     private double gearRatio = 1;
@@ -23,23 +31,29 @@ public class Robo {
     double posicaoservolan1 = 0.5, posicaoservolan2 = 0.5, posicaoRampa = 0.5;
     IMU imu;
     float multiplicadorVelocidade = 1.0f;
-    int velocidadeideal = 2300;
+    int velocidadeideal = 2250;
     String statuslancador = "";
     Servo portinha, cremalheira1, cremalheira2;
     ServoImplEx rampaFlower;
+    private VoltageSensor bateria;
     long timervelocidade = System.currentTimeMillis();
-    public double kV = 0.000191;
-    public double kS = 0.0143;
-    public double kP = 0.0030;
+    public double kP = 0.00300;
+    public double kI = 0.00200;
+    public double kD = 0.000005;
+    public double kF = 0.000700;
+    public double kV = 0.000203;
     double ff;
     double erro;
     double fB;
     double forca;
+    private double integralLancador;
+    private double rpmAnterior;
+    private long ultimaAtualizacaoLancadorNanos;
     String alianca;
     Torreta torreta;
 
-    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(57.0, 48.5)));
-    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(57.0, 96.0)));
+    List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(58.0, 56.5)));
+    List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(58.0, 88.0)));
 
     public Robo(HardwareMap h, String alianca) {
         intake = h.get(DcMotor.class, "Intake");
@@ -47,6 +61,7 @@ public class Robo {
         lan = h.get(DcMotorEx.class, "lan");
         lan.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lan.setDirection(DcMotorEx.Direction.FORWARD);
+        bateria = h.voltageSensor.iterator().next();
 
         portinha = h.get(Servo.class, "porta");
         portinha.setPosition(0.5);
@@ -183,16 +198,83 @@ public class Robo {
         return ((gerTicksPerSec()) * 60) / (gearRatio*encoderCPM);
     }
     public void ajustarvelocidade( double velocidadeAlvo){
-        erro = (velocidadeAlvo - getRPM());
-        ff = (kV * velocidadeAlvo) + kS;
-        fB = erro * kP;
-        forca = ff + fB;
+        double rpm = getRPM();
+        long agora = System.nanoTime();
+        double dt = ultimaAtualizacaoLancadorNanos == 0L
+                ? 0.02
+                : Math.max((agora - ultimaAtualizacaoLancadorNanos) / 1_000_000_000.0, 0.001);
+        ultimaAtualizacaoLancadorNanos = agora;
 
+        if (velocidadeAlvo <= 0.0) {
+            erro = -rpm;
+            ff = 0.0;
+            fB = 0.0;
+            forca = 0.0;
+            integralLancador = 0.0;
+            rpmAnterior = rpm;
+            setMotorPower(0.0);
+            return;
+        }
+
+        erro = velocidadeAlvo - rpm;
+        double derivada = -(rpm - rpmAnterior) / dt;
+        rpmAnterior = rpm;
+
+        if (kI > 0.0 && Math.abs(erro) < I_ZONE_RPM) {
+            double integralMaxima = MAX_I_OUTPUT / kI;
+            integralLancador = Range.clip(
+                    integralLancador + erro * dt,
+                    -integralMaxima,
+                    integralMaxima
+            );
+        } else {
+            integralLancador = 0.0;
+        }
+
+        double tensao = bateria.getVoltage();
+        if (!Double.isFinite(tensao) || tensao <= 0.0) {
+            throw new IllegalStateException(
+                    "A tensao da bateria deve ser positiva para controlar o lancador."
+            );
+        }
+        ff = (kV * velocidadeAlvo + kF) * (REFERENCE_VOLTAGE / tensao);
+        fB = kP * erro + kI * integralLancador + kD * derivada;
+        forca = Range.clip(ff + fB, 0.0, 1.0);
         setMotorPower(forca);
     }
 
     public void mirar(Follower follower) {
         torreta.update(follower);
+    }
+
+    public CommandBuilder lancarCommand() {
+        long[] inicioNanos = {0L};
+        return Command.build()
+                .setStart(() -> {
+                    abrir_portinha();
+                    inicioNanos[0] = System.nanoTime();
+                })
+                .setExecute(() -> {
+                    ajustarvelocidade(velocidadeideal);
+                    boolean pronto = pode_lancar();
+                    giraTudo(pronto, pronto);
+                })
+                .setDone(() -> System.nanoTime() - inicioNanos[0] >= 4_000_000_000L)
+                .setEnd(endCondition -> {
+                    fechar_portinha();
+                    giraTudo(false, false);
+                });
+    }
+
+    public CommandBuilder coletarCommand(boolean girarIntake, boolean girarTransfer) {
+        long[] inicioNanos = {0L};
+        return Command.build()
+                .setStart(() -> {
+                    giraTudo(girarIntake, girarTransfer);
+                    inicioNanos[0] = System.nanoTime();
+                })
+                .setDone(() -> System.nanoTime() - inicioNanos[0] >= 2_000_000_000L)
+                .setEnd(endCondition -> giraTudo(false, false));
     }
 
     public void lancar() {
