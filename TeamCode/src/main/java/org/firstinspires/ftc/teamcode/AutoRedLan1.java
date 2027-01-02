@@ -8,6 +8,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.ivy.CommandBuilder;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
@@ -22,36 +23,59 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous
 public class AutoRedLan1 extends OpMode {
+    private static final long P2_P3_TIMEOUT_NANOS = 1_000_000_000L;
+    private static final long P5_P6_TIMEOUT_NANOS = 1_000_000_000L;
     public Robo mecanismos;
     private Follower follower; // you added this before
     private final PoseFactory p = PoseFactory.degrees(); // add this
     private final Pose start = p.of(55.0, 8.0, 90);
     private final Pose p2 = p.of(28.0, 46.0, 180);
-    private final Pose p3 = p.of(13.50, 46.0, 180);
+    private final Pose p3 = p.of(12.5, 46.0, 180);
     private final Pose p4 = p.of(33.0, 128.0, 0);
     private final Pose p5 = p.of(46.0, 120.0, 90);
-    private final Pose p6 = p.of(46.0, 128.25  , 90);
+    private final Pose p6 = p.of(46.0, 128.5  , 90);
     private final Pose p7 = p.of(14.0, 122.0, 90);
 
     public Path cT(Pose posicaoInicial, Pose posicaoFinal) {
         return Paths.line(posicaoInicial, posicaoFinal).linear(posicaoFinal, posicaoInicial);
     }
 
+    private CommandBuilder followWithTimeout(Path path, long timeoutNanos) {
+        long[] startNanos = {0L};
+        boolean[] timedOut = {false};
+        return Command.build()
+                .setStart(() -> {
+                    startNanos[0] = System.nanoTime();
+                    follower.follow(path);
+                })
+                .setDone(() -> {
+                    if (follower.atParametricEnd()) {
+                        return true;
+                    }
+                    timedOut[0] = System.nanoTime() - startNanos[0] >= timeoutNanos;
+                    return timedOut[0];
+                })
+                .setEnd(endCondition -> {
+                    if (timedOut[0]) {
+                        follower.stop();
+                    }
+                });
+    }
+
     private Command autoRoutine() {
         return sequential(
                 mecanismos.lancarCommand(),
+                instant(() -> mecanismos.baixar_rampaFlower()),
                 follow(follower, cT(start, p2)), //paralelo com o de cima
-                instant(() -> mecanismos.baixar_rampaFlower()), //paralelo com o de cima
-                follow(follower, cT(p2, p3)),
-                instant (() -> mecanismos.coletar(true, true)), //paralelo com o de cima
-                follow(follower, cT(p3, p2)),
-                follow(follower, cT(p2, p4)),
+                followWithTimeout(cT(p2, p3), P2_P3_TIMEOUT_NANOS),
+                mecanismos.coletarCommand(true, true), //aqui ainda fica 3s parado coletando
+                follow(follower, cT(p3, p2)), //recua um pouco pra sair da flower
+                follow(follower, cT(p2, p4)), //vai disparar as bolas coletadas na primeira flower no outro lado
                 mecanismos.lancarCommand(),
-                follow(follower, cT(p4, p5)),
-                follow(follower, cT(p5, p6)),
-                instant (() -> mecanismos.coletar(true, true)), //paralelo com o de cima
+                follow(follower, cT(p4, p5)), //vai pra frente da outra flower
+                followWithTimeout(cT(p5, p6), P5_P6_TIMEOUT_NANOS), //entra na flower pra coletar e disparar as bolas com um único comando
                 mecanismos.lancarCommand(),
-                follow(follower, cT(p6, p7))
+                follow(follower, cT(p6, p7)) //vai estacionar
 
                 //autonoma feita para testar quando os engenheiros colocarem o lançador novamente
 

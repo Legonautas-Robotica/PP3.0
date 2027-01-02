@@ -50,7 +50,7 @@ public class Robo {
     private double rpmAnterior;
     private long ultimaAtualizacaoLancadorNanos;
     String alianca;
-    Torreta torreta;
+    TorretaSimples torreta;
 
     List<Double> gol1 = new ArrayList<>((java.util.Arrays.asList(58.0, 56.5)));
     List<Double> gol2 = new ArrayList<>((java.util.Arrays.asList(58.0, 88.0)));
@@ -90,7 +90,7 @@ public class Robo {
         this.alianca = alianca;
 
         if (Objects.equals(alianca, "vermelho")) {
-            torreta = new Torreta(gol1.get(0), gol1.get(1), gol2.get(0), gol2.get(1));
+            torreta = new TorretaSimples(gol1.get(0), gol1.get(1), gol2.get(0), gol2.get(1));
             torreta.init(h);
         }
     }
@@ -273,7 +273,7 @@ public class Robo {
                     giraTudo(girarIntake, girarTransfer);
                     inicioNanos[0] = System.nanoTime();
                 })
-                .setDone(() -> System.nanoTime() - inicioNanos[0] >= 2_000_000_000L)
+                .setDone(() -> System.nanoTime() - inicioNanos[0] >= 3_000_000_000L)
                 .setEnd(endCondition -> giraTudo(false, false));
     }
 
